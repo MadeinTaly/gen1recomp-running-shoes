@@ -537,7 +537,7 @@ end
 -- The width of the trail at each end, and why it is a MAX over a window
 -- rather than the width of the single extreme rectangle it used to be.
 --
--- A particle is drawn as rows now (see the shape tables in main.lua), and a
+-- A particle is drawn as rows now (see the shape tables in lib/marks.lua), and a
 -- row is placed at `centre - width/2` -- so within one particle the
 -- NARROWEST row has the largest x and the widest has the smallest. Reading
 -- the rectangle at max x therefore reads the tip of the head particle
@@ -1252,6 +1252,80 @@ do
     end
   end
   run3.release()
+end
+
+-- ------- the files under lib/
+--
+-- main.lua reads them through mod:read, because a mod's own files do not resolve
+-- through require in game. A bad one has to fail the load, not leave the mod listed
+-- and doing nothing.
+do
+  local FsIo = require("tests.fs_io")
+  local real = FsIo.new(".")
+  local libFiles = {}
+  for _, name in ipairs(real.getDirectoryItems(DIR .. "/lib")) do
+    if name:match("%.lua$") then libFiles[#libFiles + 1] = name end
+  end
+  T.check(#libFiles > 0, "the mod has lib files")
+
+  -- one mod under mods/, with `override` answering for its files first
+  local function loadWith(override)
+    local function map(path) return (path:gsub("^mods/running_shoes", function() return DIR end)) end
+    local reads = {}
+    local fs = setmetatable({}, { __index = real })
+    function fs.read(path)
+      local file = path:match("^mods/running_shoes/(.+)$")
+      if file then
+        reads[file] = true
+        local body = override(file)
+        if body ~= nil then return body or nil end
+      end
+      return real.read(map(path))
+    end
+    function fs.load(path) return real.load(map(path)) end
+    function fs.getInfo(path) return real.getInfo(map(path)) end
+    function fs.getDirectoryItems(path)
+      if path == "mods" then return { "running_shoes" } end
+      return real.getDirectoryItems(map(path))
+    end
+    local D = T.fixtures.fresh()
+    setmetatable(D, { __index = function(_, k)
+      local v = Data[k]; if type(v) == "function" then return v end; return nil
+    end })
+    local loaded = T.sdk.loadMods({}, { data = D, fs = fs })
+    local mod = loaded.loader.mods.running_shoes
+    loaded.release()
+    return mod, loaded.errors, reads
+  end
+
+  local mod, errors, reads = loadWith(function() return nil end)
+  T.eq(mod and mod.state, "loaded", "the mod loads through the loader")
+  T.eq(#errors, 0, "with no errors")
+  for _, name in ipairs(libFiles) do
+    T.check(reads["lib/" .. name], "main.lua loads lib/" .. name)
+  end
+
+  local missing, missingErrors = loadWith(function(file)
+    if file == "lib/trail.lua" then return false end
+  end)
+  T.neq(missing and missing.state, "loaded", "a missing lib file fails the load")
+  T.check(tostring(missingErrors[1]):find("lib/trail.lua is missing", 1, true), "and the error names it")
+
+  local broken, brokenErrors = loadWith(function(file)
+    if file == "lib/trail.lua" then return "return function( end" end
+  end)
+  T.neq(broken and broken.state, "loaded", "a lib file that does not compile fails the load")
+  T.check(tostring(brokenErrors[1]):find("lib/trail.lua did not compile", 1, true), "and the error names it")
+
+  local sources = { "main.lua" }
+  for _, name in ipairs(libFiles) do sources[#sources + 1] = "lib/" .. name end
+  for _, file in ipairs(sources) do
+    local foreign
+    for name in real.read(DIR .. "/" .. file):gmatch("require%s*%(?%s*[\"']([^\"']+)[\"']") do
+      if not name:match("^src%.") then foreign = name end
+    end
+    T.eq(foreign, nil, file .. " requires engine modules only")
+  end
 end
 
 T.finish("running_shoes")
