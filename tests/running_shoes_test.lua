@@ -1254,6 +1254,39 @@ do
   run3.release()
 end
 
+-- ------- a sprite draw that throws gives love.graphics.draw back
+--
+-- The Gen 1 trail listens to love.graphics.draw while one sprite is drawn. The
+-- engine runs a render pipeline's callbacks under pcall and plays on
+-- (src/render/Pipelines.lua), so a throw in there must not leave the listener on.
+do
+  local SpriteRenderer = require("src.render.SpriteRenderer")
+  local engineDraw, graphicsDraw = SpriteRenderer.draw, love.graphics.draw
+  local newShader = love.graphics.newShader
+  love.graphics.newShader = function() return {} end   -- the stub has none
+  SpriteRenderer.draw = function() error("bad sheet", 0) end
+  local D = T.fixtures.fresh()
+  setmetatable(D, { __index = function(_, k)
+    local v = Data[k]; if type(v) == "function" then return v end; return nil
+  end })
+  local run1 = T.sdk.loadMod(DIR, { data = D })
+  local player = { px = 0, py = 0, facing = "down", moving = true }
+  local game = { save = {}, input = { isDown = function(_, btn) return btn == "b" end } }
+  Runtime.call("movement.speed", identity, WALK, ctx{ b = true, player = player })
+  for _ = 1, 4 do Runtime.call("input.step", function() end, game, 1 / 60) end
+
+  love.graphics.setCanvas(love.graphics.newCanvas(160, 144))
+  T.raises(function() SpriteRenderer.draw({}, 0, 0, 0, 0) end, "bad sheet",
+    "the sprite's own error is passed on")
+  T.check(love.graphics.draw == graphicsDraw, "and love.graphics.draw is the real one again")
+
+  love.graphics.setCanvas()
+  love.graphics.draw, love.graphics.newShader = graphicsDraw, newShader
+  SpriteRenderer.draw = engineDraw
+  SpriteRenderer.runningShoesWrap, SpriteRenderer.runningShoesInner = nil, nil
+  run1.release()
+end
+
 -- ------- the files under lib/
 --
 -- main.lua reads them through mod:read, because a mod's own files do not resolve

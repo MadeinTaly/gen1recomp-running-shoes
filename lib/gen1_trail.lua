@@ -101,8 +101,9 @@ return function(mod, state, trail, drawTrail, wrap, once)
         blits[#blits + 1] = { ... }
         return draw(...)
       end
-      local a, b, c = inner(self, px, py, camX, camY, ...)
+      local ok, a, b, c = pcall(inner, self, px, py, camX, camY, ...)
       love.graphics.draw = draw
+      if not ok then error(a, 0) end
       copyToMask(draw, blits)
       return a, b, c
     end
