@@ -1,10 +1,6 @@
 # Changelog
 
-## 1.11.2-beta.1 -- the voxel camera, found again
-
-A prerelease: the fixes below pass the suite but have not been played on every
-cart yet. The Update button does not offer it; install it from Launcher → MODS
-→ Running Shoes → Versions.
+## 1.11.2 -- the voxel camera, found again
 
 - The Dramatic Shape voxel mod renamed itself `Gen2Recomped-DramaticShapes`, so
   the shoes stopped working inside its 1ST and 3RD cameras. Both names are
