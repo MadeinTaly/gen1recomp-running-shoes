@@ -63,8 +63,8 @@ shorter when you hold B, and nothing else in the game moves.
 
 ## On Gold
 
-Runs on Pokémon Gold as well as Red, Blue and Yellow (`"games": ["gen1",
-"gen2"]`), and as of 1.6.0 **every row works there**.
+Runs on Pokémon Gold as well as Red, Blue and Yellow, and as of 1.6.0 **every
+row works there**.
 
 **RUN SPEED**, **BOOST BIKE**, **BOOST SURF** and **SAFE GRASS** work exactly
 as they do here — Gold's own `movement.speed` site carries the same keys, and
@@ -82,14 +82,8 @@ run there too, off the engine's own Gen 2 material:
   also has to splice a new COLLISION entry alongside the new tile block,
   because Gold's walkability is a per-cell byte indexed by block id rather
   than a tile-id set.
-- The trail's projection was never actually Gen 1 specific — both games call
-  the same `Camera:follow` the same way — what needed a Gen 2 arm was knowing
-  whether the overworld was really on screen at all, since Gold's overworld
-  is not a stack state the way Gen 1's is.
-
-One honest gap remains: the ENGINE's own dust puff behind a running step has
-no Gen 2 backing at all, so on Gold the coloured particles carry the whole
-trail by themselves rather than riding on top of the puff.
+- The trail is drawn in Gold's own world pass, just before the people, so it
+  lies under every sprite.
 
 ## With the Dramatic Shape voxel mod
 
@@ -107,8 +101,8 @@ a walk are the same arithmetic.
 The voxel mod is an **optional** dependency: neither mod needs the other, and
 enabling either one mid-session works.
 
-`RUN FX` is the exception, and it is not new: the trail is drawn over the
-finished 2D frame, and a screen-space overlay cannot follow a 3D camera. It
+`RUN FX` is the exception, and it is not new: on Gen 1 the trail is drawn over
+the finished 2D frame, and a screen-space overlay cannot follow a 3D camera. It
 stands down whenever a world-replacing render pipeline is active — which the
 voxel pipeline is at every rung, overhead included — and says so in the log
 once.
@@ -145,7 +139,7 @@ and the other two ship off already.
 ## The three extras
 
 **`RUN FX`** leaves a trail while you hold B. Dust, flames and bolts reach
-about **three and a half cells back** and fade the whole way out.
+about **three and a half cells back**, narrowing the whole way.
 
 All three go **big at the heel and taper to a point at the tail**, so you
 can tell which end the player is at from a still frame, and all three show
@@ -156,32 +150,22 @@ on any ground — not just over tall grass.
 | `DUST` | rolling, irregular puffs with warm highlights and cool shadows. |
 | `FLAMES` | split tongues that lean and flicker around a bright core. |
 | `BOLTS` | forked lightning that changes channels and shrinks into sparks. |
-| `RAINBOW` | a six-stripe ribbon with shaded bands and sparse sparkles, following the path and retracting from its oldest end when you stop. |
+| `RAINBOW` | a six-stripe ribbon following the path and retracting from its oldest end when you stop; on Gen 3 it is taller, with a square wave and sparkles. |
 
-The three particle effects each have three authored animation frames, with
-a dark rim, a body and a lit core. Their masks preserve transparent gaps;
-each visible pixel is composited once so overlapping shade layers do not
-muddy the artwork.
+On Gen 1 and 2 the three particle effects each have three authored animation
+frames in two flat shades, a rim and a body. Their masks preserve transparent
+gaps, and each visible pixel is drawn once. The shades come off **one five-step
+ramp per kind** and slide down it as the particle ages, so a flame starts bright
+and ends an ember without any colour ever being interpolated. Gen 3 uses its own
+sprites, at that console's resolution.
 
-All three shades come off **one five-step ramp per kind**, and a particle
-draws from a three-shade *window* onto it — the window sliding down the
-ramp as the particle ages, so a flame starts white-yellow and ends an ember
-without any colour ever being interpolated.
+Every trail starts at your feet and lies **under the sprites**. Gen 2 and 3 draw
+it in the world pass; Gen 1 recolours that whole picture afterwards, so there it
+is painted over the finished frame with every sprite's silhouette left out.
 
-The particle trail is shed **a cell and a quarter behind your heels**, and nothing it
-draws is ever allowed inside your own sprite's box — `RUN FX` composites over
-the finished frame, so a mark in that box would be a mark *on* the character
-rather than behind him.
-
-The rainbow instead meets the character's centre, skipping the sprite's
-box to leave the player visible. Its six four-pixel stripes form a
-24-pixel-wide band. It keeps up to 600 path points while you run, then
-retracts from the far end rather than fading everywhere at once.
-
-Every kind also leaves the engine's own dust puff on the cell you have just
-left — the same animation `CUT` leaves on grass. That is drawn in the world
-pass, at the right place under every camera the engine has, so there is
-always something solid in the trail no matter what tile you are crossing.
+On Gen 1 and 2 the rainbow's six three-pixel stripes form a band 18 pixels wide.
+It keeps up to 600 path points while you run, then retracts from the far end
+rather than fading everywhere at once.
 
 The length is measured in **cells of ground, not frames**, because frames
 are not a length: a step is 8 frames at x2 and 4 at x4, so a fixed lifetime
@@ -194,16 +178,14 @@ random number generator that decides encounters and battles. The trail has
 its own tiny generator for exactly that reason: a spark that moved the
 game's dice would be a spark you could see in a battle log.
 
-Two places the coloured layer stands down rather than draw in the wrong
-spot: **tilt mode**, and a mod's **render pipeline** that replaces the
-world pass. Both move the camera in ways a screen-space overlay cannot
-follow. The puff underneath is unaffected.
+Two places the Gen 1 trail stands down rather than draw in the wrong spot:
+**tilt mode**, and a mod's **render pipeline** that replaces the world pass. Both
+move the camera in ways a screen-space overlay cannot follow.
 
-**If you see nothing, the log will say why.** Every reason the overlay
-stands down is written to the log once, and ten seconds of play without the
-`render.hud` hook ever being reached logs the one cause the mod cannot work
-around: an engine build from before that hook existed. On such a build the
-puff and the cut still work — they are the engine's own drawing.
+**If you see nothing, the log will say why.** Every reason the trail stands down
+is written to the log once, and ten seconds of play without the `render.hud` hook
+ever being reached logs the one cause the mod cannot work around: an engine build
+from before that hook existed. The speed rows and the cut still work there.
 
 **`BURN GRASS`** *cuts* the tall grass you run across, exactly the way the
 CUT move cuts it — walking never cuts anything.
@@ -335,6 +317,25 @@ Since 1.1.0 the duration is handed back to the engine's own number as soon
 as you stand still, and again when a script starts. A step already under
 way keeps the speed it began with, the bicycle goes back to 8 rather than
 16, and a duration set by another mod is never overwritten.
+
+### The files
+
+`main.lua` loads `lib/` and wires it to the engine's hooks and events; each file
+in there owns one topic.
+
+| File | What it holds |
+| --- | --- |
+| `options.lua` | the option rows |
+| `movement.lua` | how long a running step takes |
+| `free_camera.lua` | the same under the Dramatic Shape cameras |
+| `grass.lua` | `BURN GRASS`, one way per generation |
+| `trail.lua` | the trail as data: particles and the rainbow's path |
+| `marks.lua`, `trail_gb.lua` | its Game Boy art and drawing |
+| `gen1_trail.lua`, `world_pass.lua` | getting it under the sprites |
+| `gen3_sprites.lua` | the Gen 3 trail and the worn shoes |
+| `trail_status.lua` | `TRAIL STATUS` |
+| `news.lua` | the WHAT'S NEW window |
+| `wrap.lua` | wrapping an engine function without stacking on reload |
 
 ## Ideas, and help building them
 
