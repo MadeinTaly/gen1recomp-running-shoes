@@ -158,10 +158,19 @@ return function(mod, state, trail, drawTrail, wrap, once)
     love.graphics.setShader()
     love.graphics.setScissor()
     love.graphics.setBlendMode("alpha")
-    paintBand()
-    love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.draw(band, math.floor(x + 0.5), math.floor(y + 0.5), 0, scaleX, scaleY)
+    -- paintBand pushes too: a throw in there must not leave LÖVE's stack (and
+    -- canvas) unbalanced for every frame after.
+    local depth = love.graphics.getStackDepth and love.graphics.getStackDepth()
+    local ok, err = pcall(function()
+      paintBand()
+      love.graphics.setColor(1, 1, 1, 1)
+      love.graphics.draw(band, math.floor(x + 0.5), math.floor(y + 0.5), 0, scaleX, scaleY)
+    end)
+    if not ok and depth then
+      while love.graphics.getStackDepth() > depth do love.graphics.pop() end
+    end
     love.graphics.pop()
+    if not ok then error(err, 0) end
   end
 
   return gen1Trail

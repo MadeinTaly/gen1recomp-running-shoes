@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.11.2-beta.1 -- the voxel camera, found again
+
+A prerelease: the fixes below pass the suite but have not been played on every
+cart yet. The Update button does not offer it; install it from Launcher → MODS
+→ Running Shoes → Versions.
+
+- The Dramatic Shape voxel mod renamed itself `Gen2Recomped-DramaticShapes`, so
+  the shoes stopped working inside its 1ST and 3RD cameras. Both names are
+  looked for now. If that mod sprints by itself, the shoes no longer stack
+  a second boost on top.
+- Gold: SAFE GRASS only quiets running steps on tall grass. Caves, the
+  Bug-Catching Contest and Sweet Scent meet Pokemon as before.
+- A drawing error in the Gen 1 trail or the Gen 3 shoes no longer leaves the
+  rest of the frame with the wrong canvas or colour.
+
 ## 1.11.1 -- no support link
 
 - The support link is gone from the mod's details and from the README.

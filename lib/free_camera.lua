@@ -5,7 +5,9 @@
 -- pixel a frame: multiplying that speed is the same boost. The two constants are
 -- changed for the length of one FreeMove.tick and put back whatever happens.
 
-local FREE_CAMERA_MOD = "DRAMATIC_SHAPE"
+-- The voxel mod renamed itself from DRAMATIC_SHAPE; the engine's mod.find does
+-- not follow its manifest's previous_ids, so both names are asked.
+local FREE_CAMERA_MODS = { "Gen2Recomped-DramaticShapes", "DRAMATIC_SHAPE" }
 local CELL = 16
 
 return function(mod, state, movement, wrap)
@@ -16,7 +18,11 @@ return function(mod, state, movement, wrap)
 
   local function freeMoveModule()
     if type(mod.find) ~= "function" then return nil end
-    local handle = mod.find(FREE_CAMERA_MOD)
+    local handle
+    for _, id in ipairs(FREE_CAMERA_MODS) do
+      handle = mod.find(id)
+      if handle then break end
+    end
     local lib = handle and handle.exports and handle.exports.lib
     if type(lib) ~= "table" or type(lib.require) ~= "function" then return nil end
     local ok, FreeMove = pcall(lib.require, "FreeMove")
@@ -31,13 +37,21 @@ return function(mod, state, movement, wrap)
     return math.max(speed, math.min(speed * factor, topSpeed))
   end
 
-  local function applyBoost(FreeMove, player)
+  -- Newer FreeMove sprints by itself when the engine answers runFrames; a
+  -- boost on top would multiply that sprint a second time.
+  local function sprintsAlready(FreeMove, walk)
+    if type(FreeMove.runSpeed) ~= "function" then return false end
+    local ok, speed = pcall(FreeMove.runSpeed, walk)
+    return ok and type(speed) == "number"
+  end
+
+  local function applyBoost(FreeMove, player, walk)
     local game = state.live
     local onBike = game and game.save and game.save.onBike
     local factor = movement.boost(game and game.input, onBike, player and player.surfing)
     state.running = factor > 1
     state.freeFrames = nil
-    if not state.running then return end
+    if not state.running or sprintsAlready(FreeMove, walk) then return end
     FreeMove.WALK = boosted(FreeMove.WALK, factor)
     FreeMove.BIKE = boosted(FreeMove.BIKE, factor)
     state.freeFrames = math.floor(CELL / (onBike and FreeMove.BIKE or FreeMove.WALK) + 0.5)
@@ -51,7 +65,7 @@ return function(mod, state, movement, wrap)
         if player then state.anchor = player end
 
         local walkSpeed, bikeSpeed = FreeMove.WALK, FreeMove.BIKE
-        applyBoost(FreeMove, player)
+        applyBoost(FreeMove, player, walk)
         local ok, err = pcall(inner, walk)
         FreeMove.WALK, FreeMove.BIKE = walkSpeed, bikeSpeed
 

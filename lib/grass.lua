@@ -173,6 +173,7 @@ return function(mod, state)
       local tiles = afterId and cutQuadrant(tileset.blocks[blockId + 1], qx, qy, swap)
       if not tiles then return nil end
       local before, after = tileset.collision[blockId + 1], tileset.collision[afterId + 1]
+      if not before then return nil end
       local quad = { before[1], before[2], before[3], before[4] }
       local cell = (qy / 2) * 2 + (qx / 2) + 1
       if after and after[cell] then quad[cell] = after[cell] end

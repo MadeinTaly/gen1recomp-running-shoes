@@ -46,7 +46,10 @@ return function(state, trail, drawTrailGb, gen1Trail, gen3Sprites, wrap, once)
         if drew then
           -- Right after the feet, so grass and bridges cover both alike.
           local ok, err = pcall(gen3Sprites.drawShoes, OwSprites, graphicsId, px, py, camX, camY, ...)
-          if not ok then once("shoeerr", "SHOE MODEL: %s", tostring(err)) end
+          if not ok then
+            love.graphics.setColor(1, 1, 1, 1)   -- or the shoe tint stays on the rest of the scene
+            once("shoeerr", "SHOE MODEL: %s", tostring(err))
+          end
         end
         return drew
       end

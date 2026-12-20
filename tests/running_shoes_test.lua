@@ -953,12 +953,44 @@ do
   T.check(reloaded, "a fresh tick from the other mod is the one that runs")
   T.eq(FM.sawWalk, 2.0, "and it is wrapped again, rather than left behind a done flag")
   T.eq(FM.WALK, 1.0, "with the constant restored as before")
+
+  -- a FreeMove that sprints by itself (runSpeed answers) must not be boosted again
+  FM.runSpeed = function() return 2.0 end
+  freeTick()
+  T.eq(FM.sawWalk, 1.0, "a FreeMove that already sprints is not boosted a second time")
+  FM.runSpeed = function() return nil end
+  freeTick()
+  T.eq(FM.sawWalk, 2.0, "and is boosted when its own sprint declines")
+  FM.runSpeed = nil
   bHeld = false
+
+  loader.mods.DRAMATIC_SHAPE = nil
+  loader.exports.DRAMATIC_SHAPE = nil
+  FM.tick = pristine   -- the old mod is gone, its wrap with it
+
+  -- the voxel mod's current id: it renamed itself and keeps DRAMATIC_SHAPE
+  -- only in previous_ids, which mod.find does not follow
+  local FM2 = { WALK = 1.0, BIKE = 2.0 }
+  function FM2.tick(state) FM2.sawWalk = FM2.WALK end
+  local pristine2 = FM2.tick
+  local NEW_ID = "Gen2Recomped-DramaticShapes"
+  loader.mods[NEW_ID] = { manifest = { id = NEW_ID, version = "0.7.71" },
+                          enabled = true, failed = false }
+  loader.exports[NEW_ID] = { lib = { require = function(name)
+    if name == "FreeMove" then return FM2 end
+    error("no such module: " .. tostring(name), 0)
+  end } }
+  bHeld = true
+  tick()
+  T.neq(FM2.tick, pristine2, "the voxel mod is found under its current id too")
+  FM2.tick({ player = free })
+  T.eq(FM2.sawWalk, 2.0, "and its free walk is boosted")
+  bHeld = false
+  loader.mods[NEW_ID] = nil
+  loader.exports[NEW_ID] = nil
 
   STUB.input = realInput
   STUB.save.onBike = nil
-  loader.mods.DRAMATIC_SHAPE = nil
-  loader.exports.DRAMATIC_SHAPE = nil
   setSpeed("2")
 end
 
@@ -1141,6 +1173,34 @@ do
     "walking back into the Gen 2 map, the grass has grown back")
 
   setOpt2("burn", false)
+
+  -- SAFE GRASS on Gold: every land roll says terrain "grass", caves and the
+  -- Bug-Catching Contest included, so only a "wild" roll on a grass cell counts.
+  do
+    local rolled = 0
+    local function vanilla2() rolled = rolled + 1; return { species = "PIKACHU", level = 3 } end
+    local function roll2(kind, environment)
+      return Runtime.call("encounter.roll", vanilla2, {},
+        { mapId = "TEST_ROUTE", terrain = "grass", kind = kind, environment = environment })
+    end
+    local function runOn2(map, cx, cy)
+      WORLD2 = worldOn(map)
+      WORLD2.player = { cellX = cx, cellY = cy }
+      STUB2.world = WORLD2
+      speed2(16, ctx2{ b = true, player = runner2 })
+      tick2()
+    end
+    setOpt2("safe", true)
+    runOn2(freshMap2(), 1, 1)
+    T.eq(roll2("wild"), nil, "Gen 2 SAFE GRASS: a running step on tall grass meets nothing")
+    T.check(roll2("contest") ~= nil, "Gen 2 SAFE GRASS leaves the Bug-Catching Contest alone")
+    T.check(roll2("sweet_scent") ~= nil, "Gen 2 SAFE GRASS leaves Sweet Scent alone")
+    runOn2(freshMap2(2), 1, 1)
+    T.check(roll2("wild", "CAVE") ~= nil,
+      "Gen 2 SAFE GRASS: a running step on a cave floor still meets Pokemon")
+    T.eq(rolled, 4, "the vanilla roll is still drawn on every step")
+    setOpt2("safe", false)
+  end
 
   loader2.game = nil
   FieldMoves2.CUT_BLOCKS[TILESET_ID] = nil

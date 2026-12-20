@@ -135,8 +135,19 @@ return function(mod)
   mod.hooks:wrap("movement.speed", movement.stepFrames)
 
   -- Gen 3 calls grass and cave floors alike "land"; only the cell can tell.
+  -- Gold says "grass" for every land roll, caves included, and also for the
+  -- Bug-Catching Contest, Sweet Scent and scripted rolls (World:rollEncounter's
+  -- kind): only a "wild" roll on a tall-grass cell is the step SAFE GRASS means.
   local function isGrassRoll(context)
     if type(context) ~= "table" then return false end
+    if state.generation == 2 then
+      if context.terrain ~= "grass" or context.kind ~= "wild" then return false end
+      local world = state.live and state.live.world
+      local player, map = world and world.player, world and world.map
+      if not (player and map and map.isGrassCell) then return false end
+      local ok, inGrass = pcall(map.isGrassCell, map, player.cellX, player.cellY)
+      return ok and inGrass == true
+    end
     if state.generation ~= 3 or context.terrain ~= "land" then return context.terrain == "grass" end
     local at = context.opts or {}
     local ok, inGrass = pcall(function()
