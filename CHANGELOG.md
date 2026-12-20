@@ -107,8 +107,7 @@ the ribbon coming out from behind: what being underneath looks like.
 
 It was built out of the particle system, and particles are the wrong thing
 for this: scattered discs with jitter, spread and drift read as a handful of
-coloured specks trailing off. "Sembrano scorregge" was the report, and it
-was fair.
+coloured specks trailing off.
 
 A Nyan Cat rainbow is a SOLID BAND. So this records the PATH instead -- one
 point per tick while running, with the direction it was travelling -- and

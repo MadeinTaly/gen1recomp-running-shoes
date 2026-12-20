@@ -31,7 +31,7 @@ return {
       "it calls the next handler first and multiplies the answer, so a mod that slows you down in a swamp keeps its say",
       "no sprint animation: the legs move at walking cadence, just over less ground-time -- Gen 1 has no running frames to draw",
       "scripted walks stay at the engine's own speed: a step's duration lives on the player and a cutscene's steps do not ask the hook, so until 1.1.0 an escort NPC and the player walked at different speeds and the player arrived ahead of the dialogue",
-      "the coloured particles stand down while tilt mode or a world-replacing render pipeline owns the camera: a screen-space overlay cannot follow either. The puff and the cut are engine drawing and are unaffected",
+      "the coloured particles stand down while tilt mode or a world-replacing render pipeline owns the camera: a screen-space overlay cannot follow either. The cut grass is engine drawing and is unaffected",
       "SAFE GRASS still throws the vanilla dice and discards them, so the RNG stream stays where the engine left it -- only the battle is missing. BURN GRASS suppresses nothing at all: it cuts the tile before the encounter check looks at it",
     },
   },

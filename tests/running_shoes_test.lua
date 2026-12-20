@@ -602,21 +602,15 @@ speed(WALK, ctx{ b = true, player = runner })
 runTicks(8)
 T.check(hud() > 0, "RUN FX dust puts a trail on screen while running")
 
--- ------- E IL RAINBOW DISEGNA DAVVERO
+-- ------- the rainbow really draws
 --
--- Non basta che la scelta esista nel menu. `fxKind` validava l'opzione
--- contro la tabella RAMP, che per il rainbow non ha una riga -- il suo
--- colore viene dal SEGNO e sta in una tabella sua -- quindi rispondeva
--- "off", non veniva emessa una sola particella, e l'opzione stava li' a
--- non fare niente. Che e' il modo peggiore in cui una feature puo' essere
--- rotta: presente e muta.
--- prima si svuota la scia: le particelle del blocco DUST qui sopra sono
--- ancora vive e disegnerebbero comunque, rendendo la prova vuota (con il
--- codice vecchio passava lo stesso, che e' come me ne sono accorto)
+-- Being in the menu is not enough: the rainbow has no row in the age ramps, and
+-- validating the option against them once made it read as "off".
+-- The trail is emptied first, or the dust above would draw and pass the check.
 setOpt("fx", "off")
 speed(WALK, ctx{ b = true, player = runner })
 runTicks(80)
-T.eq(hud(), 0, "e la scia precedente si e' spenta prima della prova")
+T.eq(hud(), 0, "the previous trail is gone before the check")
 
 setOpt("fx", "rainbow")
 speed(WALK, ctx{ b = true, player = runner })
@@ -1153,19 +1147,10 @@ do
   run2.release()
 end
 
--- ------- IL RAINBOW
+-- ------- the rainbow
 --
--- Gli altri tre effetti sono una rampa fissa letta per ETA': ogni segno ha
--- lo stesso colore allo stesso punto della sua vita. Il rainbow e' il
--- contrario -- il colore appartiene al SEGNO, non alla sua eta' -- quindi
--- segni consecutivi percorrono lo spettro e la banda che ne esce e' un
--- arcobaleno steso lungo la strada percorsa.
---
--- Il ritiro progressivo non e' codice nuovo: la scia vive nel mondo e ogni
--- segno muore `lifeSpan()` tick dopo essere stato lasciato, e quello span
--- si calcola dai fotogrammi-per-cella della corsa. Quindi smettendo di
--- correre la coda si spegne per prima e il colore si ritira lungo il
--- percorso alla velocita' a cui stavi correndo.
+-- The other effects are a ramp read by AGE; here the colour belongs to the mark,
+-- so consecutive marks walk the spectrum along the path.
 do
   setOpt("fx", "rainbow")
   local seen = {}
@@ -1179,19 +1164,18 @@ do
   end
   setOpt("fx", "dust")
 
-  -- e RAINBOW deve esserci davvero fra le scelte, o l'opzione non e'
-  -- raggiungibile da chi gioca
+  -- RAINBOW has to be among the choices, or no player can reach it
   local schema = loader.optionSchemas and loader.optionSchemas.running_shoes
-  T.check(schema ~= nil, "lo schema delle opzioni c'e'")
+  T.check(schema ~= nil, "the option schema is there")
   if schema then
     local fx
     for _, row in ipairs(schema) do if row.key == "fx" then fx = row end end
-    T.check(fx ~= nil, "e ha la riga RUN FX")
+    T.check(fx ~= nil, "it has the RUN FX row")
     local has = false
     for _, c in ipairs((fx and fx.choices) or {}) do
       if c[2] == "rainbow" then has = true end
     end
-    T.check(has, "con RAINBOW fra le scelte")
+    T.check(has, "with RAINBOW among the choices")
   end
 
 
@@ -1210,14 +1194,14 @@ do
     local v = Data[k]; if type(v) == "function" then return v end; return nil
   end })
   local run3 = T.sdk.loadMod(DIR, { data = D3, generation = 3 })
-  T.eq(run3.mod and run3.mod.state, "loaded", "gira su gen 3: " .. tostring(run3.mod and run3.mod.skipReason))
-  T.eq(#run3.errors, 0, "e carica senza errori di boot")
+  T.eq(run3.mod and run3.mod.state, "loaded", "runs on gen 3: " .. tostring(run3.mod and run3.mod.skipReason))
+  T.eq(#run3.errors, 0, "and loads without boot errors")
   local rows = run3.loader.optionSchemas.running_shoes
   local keys = {}
   for _, row in ipairs(rows) do keys[row.key] = row end
-  T.check(keys.shoe_model and keys.shoe_color, "Gen 3 ha le righe SHOE MODEL e SHOE COLOUR")
-  T.eq(keys.shoe_model.default, "off", "e le scarpe sono spente di default")
-  T.eq(keys.trail_status and keys.trail_status.default, false, "TRAIL STATUS e' spento di default")
+  T.check(keys.shoe_model and keys.shoe_color, "Gen 3 has the SHOE MODEL and SHOE COLOUR rows")
+  T.eq(keys.shoe_model.default, "off", "the shoes are off by default")
+  T.eq(keys.trail_status and keys.trail_status.default, false, "TRAIL STATUS is off by default")
 
   local opts3 = {}
   run3.loader.modOptions.running_shoes = opts3
@@ -1228,26 +1212,26 @@ do
     return Runtime.call("movement.speed", function(f) return f end, frames, c)
   end
   opts3.speed = "2"
-  T.eq(step3(8, { running = true }), 8, "x2 su Gen 3 e' la corsa del gioco")
-  T.eq(step3(16, { running = false }), 8, "e vale anche prima di avere le scarpe")
+  T.eq(step3(8, { running = true }), 8, "x2 on Gen 3 is the game's own run")
+  T.eq(step3(16, { running = false }), 8, "also before the shoes are obtained")
   opts3.speed = "1.5"
-  T.eq(step3(8, { running = true }), 8, "x1.5 non rallenta mai la corsa del gioco")
+  T.eq(step3(8, { running = true }), 8, "x1.5 never slows the game's own run")
   opts3.speed = "3"
-  T.eq(step3(8, { running = true }), 5, "x3 sono 5 frame")
+  T.eq(step3(8, { running = true }), 5, "x3 is 5 frames")
   opts3.speed = "4"
-  T.eq(step3(8, { running = true }), 4, "x4 sono 4 frame")
+  T.eq(step3(8, { running = true }), 4, "x4 is 4 frames")
   T.eq(step3(32, { player = { jumping = true, facing = "down", px = 0, py = 0 } }), 32,
-    "un salto non viene accelerato")
-  T.eq(step3(16, { underwater = true }), 16, "sott'acqua non si corre")
+    "a jump is not sped up")
+  T.eq(step3(16, { underwater = true }), 16, "no running underwater")
   T.eq(step3(8, { player = { runningDisallowed = function() return true end, cellX = 1, cellY = 1,
     facing = "down", px = 0, py = 0 }, running = false }), 8,
-    "e dove il gioco vieta la corsa il passo resta il suo")
+    "where the game forbids running the step is unchanged")
 
   -- every model named by the option has a sheet on disk, for both players
   for _, choice in ipairs(keys.shoe_model.choices) do
     if choice[2] ~= "off" then
       local f = io.open(DIR .. "/assets/gen3/shoes_male_" .. choice[2] .. ".png", "rb")
-      T.check(f ~= nil, "foglio scarpe per " .. choice[2])
+      T.check(f ~= nil, "shoe sheet for " .. choice[2])
       if f then f:close() end
     end
   end
