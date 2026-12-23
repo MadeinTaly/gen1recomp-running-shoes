@@ -69,6 +69,7 @@ return function(mod)
   mod.events:on("script.started", function()
     movement.restore()
     -- Scripted steps never ask movement.speed: they would burn grass as a run.
+    -- Under AUTO RUN no button is up to stop the trail either.
     state.running = false
     trail.clear()
   end)
@@ -142,7 +143,7 @@ return function(mod)
       once("nohud", "RUN FX cannot draw: this engine build never calls the "
         .. "render.hud hook. Update Gen1Recomp; the speed rows are unaffected.")
     end
-    trail.follow(options.trailKind(), movement.holdingB(game and game.input))
+    trail.follow(options.trailKind(), movement.wantsRun(game and game.input))
     return out
   end)
 

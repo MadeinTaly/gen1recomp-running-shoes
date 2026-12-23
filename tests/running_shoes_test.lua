@@ -624,6 +624,41 @@ runner.moving = false
 runTicks(40)
 T.eq(hud(), 0, "standing still, the trail expires and stops drawing")
 
+-- ------- AUTO RUN: B swaps meaning everywhere at once
+do
+  local realInput = STUB.input
+  local bHeld = false
+  STUB.input = { isDown = function(_, btn) return bHeld and btn == "b" end }
+  local function step(b)
+    bHeld, runner.moving = b, true
+    return speed(WALK, ctx{ b = b, player = runner })
+  end
+  setSpeed("2")
+  setOpt("safe", true)
+
+  T.eq(step(false), WALK, "AUTO RUN off: no B is a walk")
+  setOpt("auto_run", true)
+  T.eq(step(true), WALK, "AUTO RUN: holding B walks")
+  runTicks(8)
+  T.eq(hud(), 0, "AUTO RUN: and that walk leaves no trail")
+  T.check(roll() ~= nil, "AUTO RUN: and SAFE GRASS does not cover it")
+
+  T.eq(step(false), BIKE, "AUTO RUN: without B the step is a run")
+  runTicks(8)
+  T.check(hud() > 0, "AUTO RUN: with its trail")
+  T.eq(roll(), nil, "AUTO RUN: and SAFE GRASS covers it")
+  T.eq(speed(BIKE, ctx{ onBike = true }), BIKE, "AUTO RUN: BOOST BIKE off still means off")
+
+  step(false)
+  Runtime.emit("script.started", { ctx = {} })
+  runTicks(8)
+  T.eq(hud(), 0, "AUTO RUN: a scripted walk after a run sheds no trail")
+
+  setOpt("auto_run", false); setOpt("safe", false)
+  runner.moving = false
+  STUB.input = realInput
+end
+
 -- a scripted walk is not a run.  B is re-read every tick precisely so the
 -- flag left by the last manual step cannot trail the player through a
 -- cutscene, so with B released there is nothing to draw.
@@ -1261,6 +1296,7 @@ do
   for _, row in ipairs(rows) do keys[row.key] = row end
   T.check(keys.shoe_model and keys.shoe_color, "Gen 3 has the SHOE MODEL and SHOE COLOUR rows")
   T.eq(keys.shoe_model.default, "off", "the shoes are off by default")
+  T.eq(keys.auto_run and keys.auto_run.default, false, "AUTO RUN is off by default")
   T.eq(keys.trail_status and keys.trail_status.default, false, "TRAIL STATUS is off by default")
 
   local opts3 = {}
@@ -1274,6 +1310,9 @@ do
   opts3.speed = "2"
   T.eq(step3(8, { running = true }), 8, "x2 on Gen 3 is the game's own run")
   T.eq(step3(16, { running = false }), 8, "also before the shoes are obtained")
+  opts3.auto_run = true
+  T.eq(step3(8, { running = true }), 16, "AUTO RUN on Gen 3: B undoes the game's own run")
+  opts3.auto_run = false
   opts3.speed = "1.5"
   T.eq(step3(8, { running = true }), 8, "x1.5 never slows the game's own run")
   opts3.speed = "3"

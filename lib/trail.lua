@@ -138,9 +138,9 @@ return function(state, once)
     ribbonHeld = false
   end
 
-  -- One tick of the runner. `holdingB` is read now and not at the step's start: a
+  -- One tick of the runner. `wantsRun` is read now and not at the step's start: a
   -- scripted walk never asks movement.speed and would inherit the last run's flag.
-  function trail.follow(kind, holdingB)
+  function trail.follow(kind, wantsRun)
     local player = state.anchor
     if not player then return end
     local moving = player.moving or state.freeMoving
@@ -155,11 +155,11 @@ return function(state, once)
     if state.running and moving then
       if kind == "off" then
         once("fxoff", "RUN FX: the RUN FX row is OFF")
-      elseif holdingB then
+      elseif wantsRun then
         shed(kind, player)
         once("spawn", "RUN FX: %s trail spawning", kind)
       else
-        once("nob", "RUN FX: running step, but B is not down at tick time")
+        once("nob", "RUN FX: running step, but B says walk at tick time")
       end
     end
 
@@ -167,7 +167,7 @@ return function(state, once)
     -- comes in.
     if #ribbon == 0 or ribbonHeld then return end
     if moving then layRibbon(player) end
-    ribbonHeld = holdingB and state.running and state.ticks - lastLaidAt <= RIBBON_GRACE
+    ribbonHeld = wantsRun and state.running and state.ticks - lastLaidAt <= RIBBON_GRACE
   end
 
   return trail

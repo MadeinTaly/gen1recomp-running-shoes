@@ -127,6 +127,7 @@ Hold **B** while walking. That is the whole interface.
 | Row | Values | |
 | --- | --- | --- |
 | `RUN SPEED` | x1.5 / **x2** / x3 / x4 | how much shorter a step gets |
+| `AUTO RUN` | **off** | swaps B: you always run, and holding B walks |
 | `BOOST BIKE` | off | whether the bicycle gets it too |
 | `BOOST SURF` | off | whether surfing does |
 | `RUN FX` | off / **dust** / flames / bolts / rainbow | what a run leaves behind you |

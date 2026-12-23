@@ -10,13 +10,16 @@ return function(state, options)
   -- The step that was sped up, and what the engine would have used instead.
   local tracked, vanillaFrames
 
-  function movement.holdingB(input)
-    return input and input.isDown and input:isDown("b") and true or false
+  -- The one place that reads B: AUTO RUN swaps what holding it means.
+  function movement.wantsRun(input)
+    if not (input and input.isDown) then return false end
+    local holdingB = input:isDown("b") and true or false
+    return holdingB ~= options.enabled("auto_run")
   end
 
   -- The multiplier for a player moving this way, 1 when the shoes are not in play.
   function movement.boost(input, onBike, surfing)
-    if not movement.holdingB(input) then return 1 end
+    if not movement.wantsRun(input) then return 1 end
     if onBike and not options.enabled("bike") then return 1 end
     if surfing and not options.enabled("surf") then return 1 end
     return options.speedFactor()
@@ -56,15 +59,19 @@ return function(state, options)
     if step.player then state.anchor = step.player end
     if cartForbidsRunning(step.player, step) then return base end
 
-    local factor = movement.boost(step.input, step.onBike, step.surfing)
-    if factor <= 1 then return base end
-    state.running = true
-
     -- RUN SPEED is a multiple of WALKING; a Gen 3 running step arrives halved.
     local walking = base
     if state.generation == 3 and step.running and not step.onBike and not step.surfing then
       walking = base * 2
     end
+
+    local factor = movement.boost(step.input, step.onBike, step.surfing)
+    if factor <= 1 then
+      -- Gen 3 runs on B by itself, and under AUTO RUN B means walk.
+      return options.enabled("auto_run") and walking or base
+    end
+    state.running = true
+
     local sped = math.max(MIN_FRAMES, math.floor(walking / factor + 0.5))
     -- Never slower than what another mod already made it.
     if sped > base then
