@@ -68,6 +68,8 @@ return function(mod)
   -- check sees it.
   mod.events:on("script.started", function()
     movement.restore()
+    -- Scripted steps never ask movement.speed: they would burn grass as a run.
+    state.running = false
     trail.clear()
   end)
 
@@ -103,6 +105,17 @@ return function(mod)
     grass.forgetSavedCuts()
   end)
 
+  -- A rolled battle can still be dropped by REPEL, and a fished or scripted one met
+  -- without a step would take its status. Gold starts the battle inside the roll's
+  -- own tick, Gen 1 has its wipe on the stack by the next one.
+  local function forgetDroppedBattle(game)
+    if not state.pendingTrail then return end
+    if state.generation == 2 or (state.generation == 1 and game and game.stack
+        and game.overworld and game.stack:top() == game.overworld) then
+      state.pendingTrail = nil
+    end
+  end
+
   -- ------- hooks
 
   -- Every logic tick, so the trail runs on the clock of the step it belongs to.
@@ -110,6 +123,7 @@ return function(mod)
     news.takeInput(game)
     local out = next(game, dt)
     state.live = game
+    forgetDroppedBattle(game)
 
     local player = state.anchor
     if state.running and player and (player.moving or state.freeMoving) then

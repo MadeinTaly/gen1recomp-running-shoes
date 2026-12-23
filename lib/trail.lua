@@ -17,6 +17,7 @@ local RIBBON_MAX = 600             -- points, one a tick: a cap on frame cost
 local RIBBON_TAPER = 96            -- points over which the far end narrows
 local RIBBON_RETRACT = 3           -- fewest points dropped per tick once you stop
 local RIBBON_ABSORB_TICKS = 60     -- a band of any length is home in about this long
+local JUMP = 16                    -- pixels in one tick no step covers: a warp
 -- Nobody is moving on the tick between two steps, and that is not stopping.
 local RIBBON_GRACE = 3
 
@@ -42,6 +43,7 @@ return function(state, once)
   local trail = { particles = particles, ribbon = ribbon }
   local shedTicks = 0
   local lastLaidAt = -100
+  local lastX, lastY
   local ribbonHeld = false         -- the band is whole this tick, do not retract
 
   function trail.isEmpty()
@@ -142,6 +144,13 @@ return function(state, once)
     local player = state.anchor
     if not player then return end
     local moving = player.moving or state.freeMoving
+
+    -- Gen 3 raises no map event for a warp pad that lands on its own map.
+    local x, y = player.px, player.py
+    if x and y then
+      if lastX and math.max(math.abs(x - lastX), math.abs(y - lastY)) > JUMP then trail.clear() end
+      lastX, lastY = x, y
+    end
 
     if state.running and moving then
       if kind == "off" then

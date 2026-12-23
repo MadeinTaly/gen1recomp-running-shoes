@@ -60,6 +60,7 @@ return function(mod, state)
   function trailStatus.battleStarted(event)
     local kind = state.pendingTrail
     state.pendingTrail = nil
+    untold = nil   -- a battle left before its first turn never told its own
     if not (kind and type(event) == "table" and event.kind == "wild") then return end
     local ok, err = pcall(hit, kind, event)
     if not ok then mod.log:warn("TRAIL STATUS: %s", tostring(err)) end

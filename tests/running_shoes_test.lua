@@ -1298,6 +1298,113 @@ do
   run3.release()
 end
 
+-- ------- what a run must not leave behind for later
+do
+  local function load(generation, opts)
+    local D = T.fixtures.fresh()
+    setmetatable(D, { __index = function(_, k)
+      local v = Data[k]; if type(v) == "function" then return v end; return nil
+    end })
+    local loaded = T.sdk.loadMod(DIR, { data = D, generation = generation })
+    loaded.loader.modOptions.running_shoes = opts
+    return loaded
+  end
+  local input = { isDown = function(_, b) return b == "b" end }
+  local function step(game) Runtime.call("input.step", function() end, game, 1 / 60) end
+  local function run(player) speed(WALK, ctx{ b = true, player = player }) end
+  local function wildRoll(kind)
+    return Runtime.call("encounter.roll", function() return { species = "PIKACHU", level = 3 } end, {},
+      { terrain = "grass", kind = kind })
+  end
+
+  -- REPEL drops the rolled battle; the next one is fished up without a step
+  local one = load(1, { fx = "dust", trail_status = true })
+  local overworld, wipe = {}, {}
+  local top = overworld
+  local game = { save = {}, input = input, overworld = overworld, stack = { top = function() return top end } }
+  local player = { px = 0, py = 0, facing = "down" }
+  local function meet()
+    local battle = { enemy = { mon = {} } }
+    Runtime.emit("battle.started", { battle = battle, kind = "wild" })
+    return battle.enemy.stages and battle.enemy.stages.accuracy
+  end
+  step(game); run(player); wildRoll()
+  top = wipe; step(game)
+  T.eq(meet(), -1, "the battle met at a run is hit, through the wipe before it")
+  top = overworld
+  run(player); wildRoll(); step(game)
+  T.eq(meet(), nil, "a roll REPEL dropped leaves nothing for the next battle")
+  one.release()
+
+  local two = load(2, { fx = "fire", trail_status = true })
+  local map = { isGrassCell = function() return true end }
+  local gold = { save = {}, input = input, world = { map = map, player = { cellX = 1, cellY = 1 } } }
+  local function meet2()
+    local got
+    local battle = { enemy = {}, applyStatus = function(_, _, status) got = status end }
+    Runtime.emit("battle.started", { battle = battle, kind = "wild" })
+    return got
+  end
+  step(gold); run(player); wildRoll("wild")
+  T.eq(meet2(), "burn", "Gold: the battle met at a run is burned")
+  run(player); wildRoll("wild"); step(gold)
+  T.eq(meet2(), nil, "Gold: a dropped roll leaves nothing for the next battle")
+  two.release()
+
+  -- a cutscene walking the player after a run
+  local burn = load(1, { fx = "dust", burn = true })
+  local asked = 0
+  local field = { save = {}, input = input, overworld = { map = { def = { tileset = "OVERWORLD" }, tileset = {},
+    cellTile = function() asked = asked + 1; return 0 end } } }
+  step(field); run(player)
+  Runtime.emit("world.stepped", { x = 1, y = 1 })
+  T.eq(asked, 1, "a running step tries to cut its cell")
+  Runtime.emit("script.started", { ctx = {} })
+  Runtime.emit("world.stepped", { x = 1, y = 2 })
+  T.eq(asked, 1, "a scripted step after a run does not burn grass")
+  burn.release()
+
+  -- a Gen 3 battle fled before turn one keeps its line to itself
+  local three = load(3, { fx = "fire", trail_status = true })
+  local Battle3 = require("src.core.game3.battle")
+  local Collision3 = require("src.core.game3.collision")
+  local adapter, isGrass = Battle3._adapter, Collision3.isGrass
+  local said = {}
+  Battle3._adapter = { applyStatus = function() return true end,
+    say = function(_, text) said[#said + 1] = text end }
+  Collision3.isGrass = function() return true end
+  run(player)
+  Runtime.call("encounter.roll", function() return { species = "PIKACHU", level = 3 } end, {},
+    { terrain = "land", opts = { x = 1, y = 1 } })
+  Runtime.emit("battle.started", { battle = { enemy = {} }, kind = "wild" })
+  Runtime.emit("battle.started", { battle = { enemy = {} }, kind = "trainer" })
+  Runtime.emit("battle.turn_started", {})
+  T.eq(#said, 0, "a trainer battle does not tell the last wild one's burn")
+  Battle3._adapter, Collision3.isGrass = adapter, isGrass
+  three.release()
+
+  -- a warp pad on the same map raises no map event
+  local pad = load(1, { fx = "rainbow" })
+  local fills, rectangle = 0, love.graphics.rectangle
+  local runner = { px = 0, py = 0, facing = "right", moving = true }
+  local function count()
+    fills = 0
+    love.graphics.rectangle = function() fills = fills + 1 end
+    pad.loader.exports.running_shoes.drawTrail(0, 0, 1)
+    love.graphics.rectangle = rectangle
+    return fills
+  end
+  run(runner)
+  for _ = 1, 40 do runner.px = runner.px + 2; step(field) end
+  local long = count()
+  runner.px = runner.px + 320
+  runner.moving = false
+  step(field)
+  T.check(long > 0, "the run left a rainbow")
+  T.eq(count(), 0, "and a warp on the same map does not keep it")
+  pad.release()
+end
+
 -- ------- a sprite draw that throws gives love.graphics.draw back
 --
 -- The Gen 1 trail listens to love.graphics.draw while one sprite is drawn. The
