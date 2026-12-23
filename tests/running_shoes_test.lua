@@ -1405,18 +1405,15 @@ do
       local native = generation == 3 and b
       local frames = Runtime.call("movement.speed", identity, native and 8 or WALK,
         { input = input, player = player, running = native })
-      player.running = native
-      local running
       for _ = 1, 20 do
         player.px = player.px + 2
         Runtime.call("input.step", function() end, game, 1 / 60)
-        running = player.running
       end
       local fills = 0
       love.graphics.rectangle = function() fills = fills + 1 end
       loaded.loader.exports.running_shoes.drawTrail(0, 0, 1)
       love.graphics.rectangle = rectangle
-      return frames, fills > 0, running
+      return frames, fills > 0
     end
     for _, place in ipairs(places) do
       local where, building, enter = name .. ", " .. place[1], place[2], place[3]
@@ -1431,11 +1428,10 @@ do
           T.eq(frames, BIKE, mode .. ", " .. tostring(off) .. ": runs")
           T.check(trail, mode .. ", " .. tostring(off) .. ": with a trail")
         end
-        local frames, trail, pose = run(shoes(true), not auto)
+        local frames, trail = run(shoes(true), not auto)
         T.eq(frames, building and WALK or BIKE, mode .. ", on: " .. (building and "walks" or "still runs"))
         T.eq(trail, not building, mode .. ", on: the trail agrees")
         if building then
-          T.check(not pose, mode .. ", on: no running pose left")
           T.eq((run(shoes(true), auto)), WALK, mode .. ", on: whatever B says")
         end
       end
@@ -1699,6 +1695,168 @@ do
   end
   OwSprites.draw, OwSprites.playerGraphicsId = owDraw, owPlayer
   OwSprites.runningShoesWrap, OwSprites.runningShoesInner = nil, nil
+end
+
+-- ------- the rows together, where nobody asked for a run
+do
+  local bHeld = false
+  local input = { isDown = function(_, b) return bHeld and b == "b" end }
+  local function load(generation, opts)
+    local D = T.fixtures.fresh()
+    setmetatable(D, { __index = function(_, k)
+      local v = Data[k]; if type(v) == "function" then return v end; return nil
+    end })
+    local loaded = T.sdk.loadMod(DIR, { data = D, generation = generation })
+    loaded.loader.modOptions.running_shoes = opts
+    return loaded
+  end
+  local function ticks(game, player, n, dx)
+    for _ = 1, n do
+      player.px = player.px + (dx or 0)
+      Runtime.call("input.step", function() end, game, 1 / 60)
+    end
+  end
+  local function ask(player, frames, more)
+    local step = { input = input, player = player }
+    for k, v in pairs(more or {}) do step[k] = v end
+    return Runtime.call("movement.speed", identity, frames or WALK, step)
+  end
+  -- fills by colour: water is blue, flames are red
+  local function drawn(loaded)
+    local setColor, rectangle = love.graphics.setColor, love.graphics.rectangle
+    local blue, red, r, b = 0, 0, 0, 0
+    love.graphics.setColor = function(cr, _, cb) r, b = cr, cb end
+    love.graphics.rectangle = function()
+      if b > r then blue = blue + 1 elseif r > b then red = red + 1 end
+    end
+    loaded.loader.exports.running_shoes.drawTrail(0, 0, 1)
+    love.graphics.setColor, love.graphics.rectangle = setColor, rectangle
+    return blue, red
+  end
+
+  -- Gen 1 asks for the frames of a scripted step too, and the escort walks at 16
+  local one = load(1, { fx = "fire", auto_run = true, speed = "2" })
+  local player = { px = 0, py = 0, facing = "right", moving = true }
+  local field = { scriptMoves = {} }
+  local game = { save = {}, input = input, overworld = field }
+  ticks(game, player, 1)
+  T.eq(ask(player), BIKE, "AUTO RUN: a step of one's own runs")
+  field.scriptMoves[1] = { entity = {} }
+  T.eq(ask(player), BIKE, "also while somebody else is being moved")
+  field.scriptMoves[1] = { entity = player }
+  T.eq(ask(player), WALK, "AUTO RUN: a scripted step keeps the escort's pace")
+  ticks(game, player, 8, 1)
+  local _, red = drawn(one)
+  T.eq(red, 0, "and sheds no trail")
+  player.ledgeHop = true
+  T.eq(ask(player), BIKE, "a ledge hop keeps the pace its arc was timed to")
+  one.release()
+
+  -- a warp steps the player out of a door without asking
+  for generation = 1, 3 do
+    local loaded = load(generation, { fx = "fire", auto_run = true, speed = "2" })
+    local runner = { px = 0, py = 0, facing = "right", moving = true }
+    local world = { save = {}, input = input }
+    ticks(world, runner, 1)
+    ask(runner)
+    ticks(world, runner, 8, 2)
+    runner.moving = false
+    ticks(world, runner, 30)
+    runner.moving = true
+    ticks(world, runner, 8, 1)
+    local blue, fire = drawn(loaded)
+    T.eq(blue + fire, 0, "gen " .. generation .. ": AUTO RUN: a door's own step out is not a run")
+    loaded.release()
+  end
+
+  -- the free camera stops walking under a menu, and no button is up to say so
+  local cam = load(1, { fx = "fire", auto_run = true, speed = "2" })
+  local FM = { WALK = 1, BIKE = 2 }
+  function FM.tick(walk) walk.player.px = walk.player.px + FM.WALK end
+  cam.loader.mods.DRAMATIC_SHAPE = {
+    manifest = { id = "DRAMATIC_SHAPE", version = "1.8.2" }, enabled = true, failed = false }
+  cam.loader.exports.DRAMATIC_SHAPE = { lib = { require = function() return FM end } }
+  local free, world = { px = 0, py = 0, facing = "right" }, { save = {}, input = input }
+  for _ = 1, 20 do ticks(world, free, 1); FM.tick({ player = free }) end
+  local _, before = drawn(cam)
+  T.check(before > 0, "AUTO RUN leaves its trail in a free camera")
+  ticks(world, free, 60)
+  local _, after = drawn(cam)
+  T.eq(after, 0, "and none piles up while a menu is open")
+  cam.release()
+
+  -- Gold is on foot from the start of the step ashore
+  local two = load(2, { fx = "fire", auto_run = true, surf = true, speed = "2" })
+  local swimmer = { px = 0, py = 0, facing = "right", moving = true }
+  local gold = { save = {}, input = input, world = { playerState = "surf" } }
+  ticks(gold, swimmer, 1)
+  ask(swimmer, WALK, { surfing = true })
+  ticks(gold, swimmer, 8, 2)
+  T.check(drawn(two) > 0, "Gold: a boosted surf splashes")
+  Runtime.emit("map.exited", {})
+  ask(swimmer, WALK, { surfing = true })
+  gold.world.playerState = "normal"
+  ticks(gold, swimmer, 8, 2)
+  local splash, flames = drawn(two)
+  T.eq(splash, 0, "Gold: the step ashore does not splash the beach")
+  T.check(flames > 0, "it leaves the trail of a run instead")
+  two.release()
+
+  -- RAMP UP starts from the vehicle's own pace, never below it
+  local ramp = load(1, { fx = "off", auto_run = true, ramp = true, bike = true, surf = true, speed = "4" })
+  for _, ride in ipairs({ { "bike", BIKE, { onBike = true }, "7 6 5 4 4" },
+                          { "surf", WALK, { surfing = true }, "13 10 7 4 4" } }) do
+    local rider, got = { px = 0, py = 0, facing = "right" }, {}
+    for i = 1, 5 do
+      got[i] = ask(rider, ride[2], ride[3])
+      rider.moving = true
+      ticks(world, rider, got[i])
+      Runtime.emit("world.stepped", { x = i, y = 0 })
+      rider.moving = false
+      ticks(world, rider, 1)
+    end
+    T.eq(table.concat(got, " "), ride[4], "RAMP UP at x4, " .. ride[1])
+    ticks(world, rider, 10)
+  end
+  ramp.release()
+
+  -- the engine's own Gen 3 step: its pose is picked off B, before the frames
+  local Player3 = require("src.core.game3.player")
+  local Map3 = require("src.core.game3.map")
+  local realStep, realDash, realForbidden = Player3.ordinaryStepFrames, Player3.canDash, Player3.runningDisallowed
+  local realDef = Map3._def
+  local shoes = true
+  Player3.canDash = function() return shoes end
+  Player3.runningDisallowed = function() return false end
+  local opts = { fx = "off", speed = "2" }
+  local three = load(3, opts)
+  local cart = { save = {}, input = input, phase = "field" }
+  Runtime.call("input.step", function() end, cart, 1 / 60)
+  local function step3(b, what, frames, running)
+    bHeld = b
+    local got, pose = Player3.ordinaryStepFrames(b and shoes, cart, "right", input)
+    T.eq(got, frames, "Gen 3, " .. what .. ": frames")
+    T.eq(pose, running, "Gen 3, " .. what .. ": running pose")
+  end
+  step3(true, "B held", 8, true)
+  step3(false, "no B", 16, false)
+  opts.auto_run = true
+  step3(true, "AUTO RUN with B", 16, false)
+  step3(false, "AUTO RUN without B", 8, true)
+  opts.surf, Player3.surfing = true, true
+  step3(false, "AUTO RUN on the water", 4, false)
+  Player3.surfing = false
+  shoes = false
+  step3(false, "AUTO RUN before the shoes", 8, false)
+  shoes = true
+  opts.walk_indoors, Map3._def = true, { mapType = 8 }
+  step3(false, "WALK INDOORS under AUTO RUN", 16, false)
+  opts.auto_run = false
+  step3(true, "WALK INDOORS with B", 16, false)
+  three.release()
+  Player3.ordinaryStepFrames, Player3.canDash, Player3.runningDisallowed = realStep, realDash, realForbidden
+  Player3.runningShoesWrap, Player3.runningShoesInner = nil, nil
+  Map3._def = realDef
 end
 
 -- ------- a sprite draw that throws gives love.graphics.draw back

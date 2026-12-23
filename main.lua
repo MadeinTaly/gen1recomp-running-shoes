@@ -37,7 +37,7 @@ return function(mod)
     running = false,       -- was the step that last started a running one?
     surfing = false,       -- and was it on water?
     stepFrames = nil,      -- what that step was cut down to
-    walkPose = nil,        -- a Gen 3 player whose run was turned into a walk
+    walkPose = false,      -- Gen 3: was its own run turned into a walk?
     freeMoving = false,    -- the same two facts under a free-roam camera
     freeFrames = nil,
     pendingTrail = nil,    -- the trail the next wild battle starts with
@@ -123,6 +123,24 @@ return function(mod)
 
   -- ------- hooks
 
+  local function attachRunPose()
+    if state.generation ~= 3 then return end
+    local ok, Player = pcall(require, "src.core.game3.player")
+    if not (ok and Player.ordinaryStepFrames and Player.canDash) then return end
+    wrap(Player, "ordinaryStepFrames", "runningShoesWrap", function(inner)
+      return function(...)
+        local frames, running = inner(...)
+        return frames, movement.runPose(Player, running)
+      end
+    end)
+  end
+
+  -- Gold is on foot from the start of the step that leaves the water.
+  local function onWater(game)
+    local world = state.generation == 2 and game and game.world
+    return state.surfing and not (world and world.playerState == "normal")
+  end
+
   -- Every logic tick, so the trail runs on the clock of the step it belongs to.
   mod.hooks:wrap("input.step", function(next, game, dt)
     news.takeInput(game)
@@ -137,8 +155,8 @@ return function(mod)
     if not worldPassAttached and (state.generation ~= 3 or game.phase == "field") then
       worldPassAttached = true
       attachWorldPass()
+      attachRunPose()
     end
-    movement.dropRunPose()
     movement.restoreWhenIdle()
     movement.noticeStop()
     attachFreeCamera()
@@ -149,7 +167,9 @@ return function(mod)
       once("nohud", "RUN FX cannot draw: this engine build never calls the "
         .. "render.hud hook. Update Gen1Recomp; the speed rows are unaffected.")
     end
-    trail.follow(options.trailKind(state.surfing), movement.wantsRun(game and game.input))
+    trail.follow(options.trailKind(onWater(game)), movement.wantsRun(game and game.input))
+    -- The free camera says it again every tick it walks; a menu or a battle does not.
+    state.freeMoving = false
     return out
   end)
 

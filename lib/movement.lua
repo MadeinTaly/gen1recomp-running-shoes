@@ -11,7 +11,7 @@ return function(state, options, indoors)
 
   -- The step that was sped up, and what the engine would have used instead.
   local tracked, vanillaFrames
-  local stepsRun, stillTicks = 0, 0
+  local stepsRun, stillTicks = 0, STOP_TICKS
 
   local function walksHere()
     return options.enabled("walk_indoors") and indoors()
@@ -43,11 +43,16 @@ return function(state, options, indoors)
     end
   end
 
-  -- The cart sets its running pose after asking for the frames, so a run turned
-  -- into a walk still has to drop it.
-  function movement.dropRunPose()
-    if state.walkPose then state.walkPose.running = false end
-    state.walkPose = nil
+  -- Gen 3 picks the running pose off B before asking for the frames: `running` is
+  -- its answer for the step just asked about.
+  function movement.runPose(player, running)
+    local walked = state.walkPose
+    state.walkPose = false
+    if walked then return false end
+    if state.running and not state.surfing and options.enabled("auto_run") then
+      return player.canDash()   -- before the shoes are given there is no such pose
+    end
+    return running
   end
 
   function movement.restoreWhenIdle()
@@ -69,7 +74,21 @@ return function(state, options, indoors)
     local player = state.anchor
     local running = state.running and player and (player.moving or state.freeMoving)
     stillTicks = running and 0 or stillTicks + 1
-    if stillTicks >= STOP_TICKS then stepsRun = 0 end
+    if stillTicks ~= STOP_TICKS then return end
+    stepsRun = 0
+    -- A door's own step out never asks movement.speed: it would inherit the run.
+    state.running = false
+  end
+
+  -- Gen 1 asks for the player's scripted steps too, and an escort walks at 16. A
+  -- ledge hop is one as well, but its arc is already timed to the run.
+  local function isScripted(player)
+    local field = state.generation == 1 and state.live and state.live.overworld
+    if not (field and player) or player.ledgeHop then return false end
+    for _, move in ipairs(field.scriptMoves or {}) do
+      if move.entity == player then return true end
+    end
+    return false
   end
 
   -- Gen 3 routes jumps through this hook too, and a ledge hop in half its frames
@@ -90,7 +109,7 @@ return function(state, options, indoors)
     state.surfing = step.surfing and true or false
     state.freeMoving, state.freeFrames = false, nil
     if step.player then state.anchor = step.player end
-    if cartForbidsRunning(step.player, step) then return base end
+    if isScripted(step.player) or cartForbidsRunning(step.player, step) then return base end
 
     -- RUN SPEED is a multiple of WALKING; a Gen 3 running step arrives halved.
     local walking = base
@@ -103,7 +122,7 @@ return function(state, options, indoors)
       -- Gen 3 runs on B by itself: under AUTO RUN B means walk, and WALK INDOORS
       -- walks whatever is held.
       if not (options.enabled("auto_run") or walksHere()) then return base end
-      if walking ~= base then state.walkPose = step.player end
+      state.walkPose = walking ~= base
       return walking
     end
     state.running = true
