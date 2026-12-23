@@ -1,10 +1,9 @@
 # Changelog
 
-## 1.12.0-beta.1 -- run without holding B
+## 1.12.0 -- run without holding B
 
-A prerelease: everything below passes the suite but has not been played in the
-game yet. The Update button does not offer it; install it from Launcher → MODS
-→ Running Shoes → Versions.
+Checked by the test suite, not yet played through in the game: if something looks
+wrong, open an issue.
 
 All the rows are in START → MODS → Running Shoes → OPTIONS.
 

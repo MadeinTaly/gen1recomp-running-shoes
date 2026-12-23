@@ -10,8 +10,8 @@ skyscraper. This evens things up slightly.
 
 ## New in 1.12.0 -- run without holding B
 
-A prerelease for now: not played in the game yet. The launcher's Update button
-does not offer it; pick it under **MODS → Running Shoes → Versions**.
+Checked by the test suite, not yet played through in the game: if something looks
+wrong, open an issue.
 
 **AUTO RUN**, **RAMP UP** and **WALK INDOORS** are new and off by default.
 **SAFE GRASS** can be set to **HALF**, and **WATER TRAIL** gives a boosted surf
