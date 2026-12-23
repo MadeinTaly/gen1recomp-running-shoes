@@ -17,6 +17,9 @@ T.eq(#run.errors, 0, "loads clean (" .. tostring(run.errors[1]) .. ")")
 
 T.check(Runtime.wantsHook("movement.speed"), "the movement.speed hook is claimed")
 
+-- Before any Gen 3 load: after one, require answers this file with the Gen 3 facade.
+local Overworld = require("src.world.OverworldController")
+
 -- The engine's own numbers (src/world/Player.lua): a walking step is 16
 -- frames and the bicycle is 8. Lower is faster.
 local WALK, BIKE = 16, 8
@@ -1372,6 +1375,111 @@ do
     end
   end
   run3.release()
+end
+
+-- ------- WALK INDOORS: a building is walked through, trail and all
+do
+  local bHeld = false
+  local input = { isDown = function(_, b) return bHeld and b == "b" end }
+  -- `places` = { { what it is, is it a building, how to be there } }
+  local function check(name, generation, game, places)
+    local D = T.fixtures.fresh()
+    setmetatable(D, { __index = function(_, k)
+      local v = Data[k]; if type(v) == "function" then return v end; return nil
+    end })
+    local loaded = T.sdk.loadMod(DIR, { data = D, generation = generation })
+    local default
+    for _, row in ipairs(loaded.loader.optionSchemas.running_shoes) do
+      if row.key == "walk_indoors" then default = row.default end
+    end
+    T.eq(default, false, name .. ": WALK INDOORS is offered, and off by default")
+    game.save, game.input = {}, input
+    local rectangle = love.graphics.rectangle
+    local function run(options, b)
+      bHeld = b
+      loaded.loader.modOptions.running_shoes = options
+      Runtime.emit("map.exited", {})
+      local player = { px = 0, py = 0, facing = "right", cellX = 1, cellY = 1, moving = true }
+      Runtime.call("input.step", function() end, game, 1 / 60)
+      -- what a Gen 3 cart hands over while B is held, running shoes on
+      local native = generation == 3 and b
+      local frames = Runtime.call("movement.speed", identity, native and 8 or WALK,
+        { input = input, player = player, running = native })
+      player.running = native
+      local running
+      for _ = 1, 20 do
+        player.px = player.px + 2
+        Runtime.call("input.step", function() end, game, 1 / 60)
+        running = player.running
+      end
+      local fills = 0
+      love.graphics.rectangle = function() fills = fills + 1 end
+      loaded.loader.exports.running_shoes.drawTrail(0, 0, 1)
+      love.graphics.rectangle = rectangle
+      return frames, fills > 0, running
+    end
+    for _, place in ipairs(places) do
+      local where, building, enter = name .. ", " .. place[1], place[2], place[3]
+      enter()
+      for _, auto in ipairs({ false, true }) do
+        local mode = where .. (auto and " with AUTO RUN" or "")
+        local function shoes(value) return { fx = "rainbow", auto_run = auto, walk_indoors = value } end
+        for _, off in ipairs({ "default", false }) do
+          local value = off
+          if off == "default" then value = nil end
+          local frames, trail = run(shoes(value), not auto)
+          T.eq(frames, BIKE, mode .. ", " .. tostring(off) .. ": runs")
+          T.check(trail, mode .. ", " .. tostring(off) .. ": with a trail")
+        end
+        local frames, trail, pose = run(shoes(true), not auto)
+        T.eq(frames, building and WALK or BIKE, mode .. ", on: " .. (building and "walks" or "still runs"))
+        T.eq(trail, not building, mode .. ", on: the trail agrees")
+        if building then
+          T.check(not pose, mode .. ", on: no running pose left")
+          T.eq((run(shoes(true), auto)), WALK, mode .. ", on: whatever B says")
+        end
+      end
+    end
+    loaded.release()
+  end
+
+  Overworld._setGameForTest({ data = { field = { bikeRiding = { maps = { "ROUTE_23" },
+    tilesets = { "OVERWORLD", "FOREST", "UNDERGROUND", "SHIP_PORT", "CAVERN" } } } } })
+  local red = { overworld = { bikeAllowed = Overworld.bikeAllowed }, stack = STUB.stack }
+  local function redMap(id, tileset, outdoor)
+    return function() red.overworld.map = { id = id, def = { tileset = tileset, outdoor = outdoor } } end
+  end
+  check("Gen 1", 1, red, {
+    { "a town", false, redMap("PALLET_TOWN", "OVERWORLD") },
+    { "a house", true, redMap("REDS_HOUSE_1F", "REDS_HOUSE_1") },
+    { "a cave", false, redMap("MT_MOON_1F", "CAVERN") },
+    { "Route 23", false, redMap("ROUTE_23", "PLATEAU") },
+    { "an authored garden", false, redMap("GARDEN", "GARDEN", true) },
+  })
+  Overworld._setGameForTest(nil)
+
+  local gold = { world = {} }
+  local function goldMap(environment)
+    return function() gold.world.map = { def = { environment = environment } } end
+  end
+  check("Gold", 2, gold, {
+    { "a route", false, goldMap("ROUTE") }, { "a town", false, goldMap("TOWN") },
+    { "a cave", false, goldMap("CAVE") }, { "a house", true, goldMap("INDOOR") },
+    { "a gate", true, goldMap("GATE") }, { "a tower", true, goldMap("DUNGEON") },
+  })
+
+  local GameVersion = require("src.core.GameVersion")
+  local Map3 = require("src.core.game3.map")
+  local realGet, realDef = GameVersion.get, Map3._def
+  local function map3(mapType) return function() Map3._def = { mapType = mapType } end end
+  for _, cart in ipairs({ "ruby", "sapphire", "emerald", "firered", "leafgreen" }) do
+    GameVersion.get = function() return cart end
+    check(cart, 3, { phase = "field" }, {
+      { "a town", false, map3(1) }, { "a route", false, map3(3) }, { "a cave", false, map3(4) },
+      { "a building", true, map3(8) },
+    })
+  end
+  GameVersion.get, Map3._def = realGet, realDef
 end
 
 -- ------- what a run must not leave behind for later

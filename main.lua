@@ -37,6 +37,7 @@ return function(mod)
     running = false,       -- was the step that last started a running one?
     surfing = false,       -- and was it on water?
     stepFrames = nil,      -- what that step was cut down to
+    walkPose = nil,        -- a Gen 3 player whose run was turned into a walk
     freeMoving = false,    -- the same two facts under a free-roam camera
     freeFrames = nil,
     pendingTrail = nil,    -- the trail the next wild battle starts with
@@ -46,7 +47,7 @@ return function(mod)
 
   local wrap = lib("wrap")
   local options = lib("options")(mod, state.generation)
-  local movement = lib("movement")(state, options)
+  local movement = lib("movement")(state, options, lib("indoors")(state))
   local grass = lib("grass")(mod, state)
   local trail = lib("trail")(state, once)
   local drawTrailGb, drawMark = lib("trail_gb")(trail, lib("marks"))
@@ -137,6 +138,7 @@ return function(mod)
       worldPassAttached = true
       attachWorldPass()
     end
+    movement.dropRunPose()
     movement.restoreWhenIdle()
     movement.noticeStop()
     attachFreeCamera()

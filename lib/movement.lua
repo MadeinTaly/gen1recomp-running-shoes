@@ -6,16 +6,20 @@ local MIN_FRAMES = 4
 local RAMP_STEPS = 3     -- eased steps before a run is at full speed
 local STOP_TICKS = 3     -- standing on the tick between two steps is not a stop
 
-return function(state, options)
+return function(state, options, indoors)
   local movement = { MIN_FRAMES = MIN_FRAMES }
 
   -- The step that was sped up, and what the engine would have used instead.
   local tracked, vanillaFrames
   local stepsRun, stillTicks = 0, 0
 
+  local function walksHere()
+    return options.enabled("walk_indoors") and indoors()
+  end
+
   -- The one place that reads B: AUTO RUN swaps what holding it means.
   function movement.wantsRun(input)
-    if not (input and input.isDown) then return false end
+    if not (input and input.isDown) or walksHere() then return false end
     local holdingB = input:isDown("b") and true or false
     return holdingB ~= options.enabled("auto_run")
   end
@@ -37,6 +41,13 @@ return function(state, options)
     if player and player.stepFramesCur == state.stepFrames then
       player.stepFramesCur = vanillaFrames
     end
+  end
+
+  -- The cart sets its running pose after asking for the frames, so a run turned
+  -- into a walk still has to drop it.
+  function movement.dropRunPose()
+    if state.walkPose then state.walkPose.running = false end
+    state.walkPose = nil
   end
 
   function movement.restoreWhenIdle()
@@ -89,8 +100,11 @@ return function(state, options)
 
     local factor = movement.boost(step.input, step.onBike, step.surfing)
     if factor <= 1 then
-      -- Gen 3 runs on B by itself, and under AUTO RUN B means walk.
-      return options.enabled("auto_run") and walking or base
+      -- Gen 3 runs on B by itself: under AUTO RUN B means walk, and WALK INDOORS
+      -- walks whatever is held.
+      if not (options.enabled("auto_run") or walksHere()) then return base end
+      if walking ~= base then state.walkPose = step.player end
+      return walking
     end
     state.running = true
 

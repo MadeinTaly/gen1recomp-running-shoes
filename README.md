@@ -129,6 +129,7 @@ Hold **B** while walking. That is the whole interface.
 | `RUN SPEED` | x1.5 / **x2** / x3 / x4 | how much shorter a step gets |
 | `AUTO RUN` | **off** | swaps B: you always run, and holding B walks |
 | `RAMP UP` | **off** | a run starts near walking pace and reaches `RUN SPEED` on its fourth step; stopping starts it over |
+| `WALK INDOORS` | **off** | inside a building you walk, B or `AUTO RUN` or not, and leave no trail; caves and forests still run. Ruby and Sapphire already forbid running in buildings |
 | `BOOST BIKE` | off | whether the bicycle gets it too |
 | `BOOST SURF` | off | whether surfing does |
 | `RUN FX` | off / **dust** / flames / bolts / rainbow | what a run leaves behind you |

@@ -13,6 +13,7 @@ local ROWS = {
     } },
   { key = "auto_run", label = "AUTO RUN", type = "toggle", default = false },
   { key = "ramp", label = "RAMP UP", type = "toggle", default = false },
+  { key = "walk_indoors", label = "WALK INDOORS", type = "toggle", default = false },
   -- The bicycle is already 8 frames; at x4 it crosses two tiles per walk pose.
   { key = "bike", label = "BOOST BIKE", type = "toggle", default = false },
   { key = "surf", label = "BOOST SURF", type = "toggle", default = false },
