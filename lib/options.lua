@@ -24,6 +24,9 @@ local ROWS = {
       { "BOLTS", "bolt" },
       { "RAINBOW", "rainbow" },
     } },
+  -- Only BOOST SURF makes a run of surfing, so without it the row does nothing.
+  { key = "water", label = "WATER TRAIL", type = "toggle", default = true,
+    visible_if = { key = "surf", equals = true } },
   -- These change the game rather than the picture, so they ship off.
   { key = "burn", label = "BURN GRASS", type = "toggle", default = false },
   -- Was a toggle: OFF and ON keep its booleans, so a stored choice still reads.
@@ -82,9 +85,10 @@ return function(mod, generation)
     return tonumber(read("speed")) or 1
   end
 
-  function options.trailKind()
+  function options.trailKind(surfing)
     local kind = read("fx")
-    return FX_KINDS[kind] and kind or "off"
+    if not FX_KINDS[kind] then return "off" end
+    return surfing and options.enabled("water") and "water" or kind
   end
 
   return options

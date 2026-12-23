@@ -76,6 +76,7 @@ return function(state, options)
 
     -- A manual step also proves the grid has the walk back from a free camera.
     state.running = false
+    state.surfing = step.surfing and true or false
     state.freeMoving, state.freeFrames = false, nil
     if step.player then state.anchor = step.player end
     if cartForbidsRunning(step.player, step) then return base end

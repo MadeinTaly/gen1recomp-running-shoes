@@ -132,6 +132,7 @@ Hold **B** while walking. That is the whole interface.
 | `BOOST BIKE` | off | whether the bicycle gets it too |
 | `BOOST SURF` | off | whether surfing does |
 | `RUN FX` | off / **dust** / flames / bolts / rainbow | what a run leaves behind you |
+| `WATER TRAIL` | **on** | with `BOOST SURF` on, a boosted surf throws splashes instead of the `RUN FX` trail |
 | `BURN GRASS` | **off** | running across tall grass cuts it |
 | `SAFE GRASS` | **off** / half / on | running through tall grass meets half the wild Pokémon, or none |
 
@@ -153,6 +154,10 @@ on any ground — not just over tall grass.
 | `FLAMES` | split tongues that lean and flicker around a bright core. |
 | `BOLTS` | forked lightning that changes channels and shrinks into sparks. |
 | `RAINBOW` | a six-stripe ribbon following the path and retracting from its oldest end when you stop; on Gen 3 it is taller, with a square wave and sparkles. |
+
+`WATER TRAIL` replaces it on the water: with `BOOST SURF` on, splashes are
+thrown up on both sides and fall back into rings, drawn from the same kind of
+pixel masks on every generation. The row is hidden while `BOOST SURF` is off.
 
 On Gen 1 and 2 the three particle effects each have three authored animation
 frames in two flat shades, a rim and a body. Their masks preserve transparent

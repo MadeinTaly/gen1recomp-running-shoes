@@ -1,5 +1,5 @@
--- What a run leaves behind, as data in world pixels: particles for dust, flames
--- and bolts, and the path itself for the rainbow. Drawing lives elsewhere.
+-- What a run leaves behind, as data in world pixels: particles for dust, flames,
+-- bolts and splashes, and the path itself for the rainbow. Drawing lives elsewhere.
 
 local DIRECTIONS = { up = { 0, -1 }, down = { 0, 1 }, left = { -1, 0 }, right = { 1, 0 } }
 
@@ -88,12 +88,15 @@ return function(state, once)
     if direction[1] ~= 0 then spread = spread * 0.5 end
     local life = math.floor(TRAIL_CELLS * trail.cellFrames() + 0.5)
     life = math.max(LIFE_MIN, math.min(LIFE_MAX, life))
+    -- A splash is thrown clear of the swimmer, one side and then the other.
+    local reach, outward = 0.4, 0
+    if kind == "water" then reach, outward = 1.2, foot * 0.12 end
     particles[#particles + 1] = {
       kind = kind,
-      x = player.px + 8 + acrossX * spread * 0.4,
-      y = player.py + FEET_Y + acrossY * spread * 0.4,
-      vx = random() * 0.16 - 0.08,
-      vy = -(kind == "fire" and 0.22 or 0.10) + (random() * 0.10 - 0.05),
+      x = player.px + 8 + acrossX * spread * reach,
+      y = player.py + FEET_Y + acrossY * spread * reach,
+      vx = random() * 0.16 - 0.08 + acrossX * outward,
+      vy = -(kind == "fire" and 0.22 or 0.10) + (random() * 0.10 - 0.05) + acrossY * outward,
       life = life, max = life,
       seed = math.floor(random() * 64),
     }

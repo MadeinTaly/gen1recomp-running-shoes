@@ -50,6 +50,7 @@ return function(mod, state, movement, wrap)
     local onBike = game and game.save and game.save.onBike
     local factor = movement.boost(game and game.input, onBike, player and player.surfing)
     state.running = factor > 1
+    state.surfing = player and player.surfing and true or false
     state.freeFrames = nil
     if not state.running or sprintsAlready(FreeMove, walk) then return end
     factor = 1 / (1 / factor + (1 - 1 / factor) * movement.rampLeft())

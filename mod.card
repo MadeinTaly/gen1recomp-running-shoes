@@ -14,6 +14,7 @@ return {
       "BOOST BIKE and BOOST SURF, both off by default",
       "RUN FX: off, dust, flames, bolts or rainbow. The three particle effects use original animated pixel masks, refined palettes and clean transparent gaps; they reach about three and a half cells back and fade toward the tail",
       "RAINBOW traces the run, under the sprites, and is drawn back in when you stop; six stripes, retaining up to 600 path points and retracting from the oldest end when running stops",
+      "WATER TRAIL (on, with BOOST SURF): a boosted surf throws up splashes instead of the RUN FX trail, on every generation",
       "BURN GRASS (off): tall grass you RUN across is really CUT, one clod at a time, following every cell of your path -- the tile stops being grass, so the engine stops rolling encounters on it by itself",
       "SAFE GRASS (off, half or on): running through tall grass starts half the wild battles, or none",
     },

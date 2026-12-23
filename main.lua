@@ -35,6 +35,7 @@ return function(mod)
     live = nil,            -- the running Game, from the last input.step
     anchor = nil,          -- the player object, from the last step
     running = false,       -- was the step that last started a running one?
+    surfing = false,       -- and was it on water?
     stepFrames = nil,      -- what that step was cut down to
     freeMoving = false,    -- the same two facts under a free-roam camera
     freeFrames = nil,
@@ -48,9 +49,9 @@ return function(mod)
   local movement = lib("movement")(state, options)
   local grass = lib("grass")(mod, state)
   local trail = lib("trail")(state, once)
-  local drawTrailGb = lib("trail_gb")(trail, lib("marks"))
+  local drawTrailGb, drawMark = lib("trail_gb")(trail, lib("marks"))
   local gen1Trail = lib("gen1_trail")(mod, state, trail, drawTrailGb, wrap, once)
-  local gen3Sprites = lib("gen3_sprites")(mod, state, options, trail, once)
+  local gen3Sprites = lib("gen3_sprites")(mod, state, options, trail, drawMark, once)
   local attachWorldPass = lib("world_pass")(state, trail, drawTrailGb, gen1Trail, gen3Sprites, wrap, once)
   local attachFreeCamera = lib("free_camera")(mod, state, movement, wrap)
   local trailStatus = lib("trail_status")(mod, state)
@@ -146,7 +147,7 @@ return function(mod)
       once("nohud", "RUN FX cannot draw: this engine build never calls the "
         .. "render.hud hook. Update Gen1Recomp; the speed rows are unaffected.")
     end
-    trail.follow(options.trailKind(), movement.wantsRun(game and game.input))
+    trail.follow(options.trailKind(state.surfing), movement.wantsRun(game and game.input))
     return out
   end)
 

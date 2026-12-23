@@ -1533,6 +1533,66 @@ do
   end
 end
 
+-- ------- WATER TRAIL: a boosted surf throws splashes, whatever RUN FX is
+do
+  local input = { isDown = function(_, b) return b == "b" end }
+  local setColor, rectangle, sprite = love.graphics.setColor, love.graphics.rectangle, love.graphics.draw
+  local OwSprites = require("src.core.game3.ow_sprites")
+  local owDraw, owPlayer = OwSprites.draw, OwSprites.playerGraphicsId
+  for generation = 1, 3 do
+    OwSprites.draw = function() return false end
+    OwSprites.playerGraphicsId = function() return 7 end
+    local D = T.fixtures.fresh()
+    setmetatable(D, { __index = function(_, k)
+      local v = Data[k]; if type(v) == "function" then return v end; return nil
+    end })
+    local loaded = T.sdk.loadMod(DIR, { data = D, generation = generation })
+    local opts = { speed = "2", fx = "fire", surf = true }
+    loaded.loader.modOptions.running_shoes = opts
+    local game = { save = {}, input = input, phase = "field" }
+    -- blue and red pixels of what 24 ticks of this step leave behind
+    local function trailOf(surfing)
+      Runtime.emit("map.exited", {})
+      local player = { px = 40, py = 40, facing = "right", moving = true }
+      Runtime.call("movement.speed", identity, WALK, { input = input, player = player, surfing = surfing })
+      for _ = 1, 24 do
+        player.px = player.px + 2
+        Runtime.call("input.step", function() end, game, 1 / 60)
+      end
+      Runtime.call("render.hud", function() end, game, {})   -- the trail draws once a frame
+      local blue, red, sheets, r, b = 0, 0, 0, 0, 0
+      love.graphics.setColor = function(cr, _, cb) r, b = cr, cb end
+      love.graphics.rectangle = function()
+        if b > r then blue = blue + 1 elseif r > b then red = red + 1 end
+      end
+      love.graphics.draw = function() sheets = sheets + 1 end
+      if generation == 3 then OwSprites.draw(7, 0, 0, 0, 0)
+      else loaded.loader.exports.running_shoes.drawTrail(0, 0, 1) end
+      love.graphics.setColor, love.graphics.rectangle, love.graphics.draw = setColor, rectangle, sprite
+      return blue, red + sheets
+    end
+    local where = "gen " .. generation .. ": "
+    local blue, fire = trailOf(true)
+    T.check(blue > 0, where .. "a boosted surf leaves splashes")
+    T.eq(fire, 0, where .. "and no flames on the water")
+    blue, fire = trailOf(false)
+    T.eq(blue, 0, where .. "a run on land has no splashes")
+    T.check(fire > 0, where .. "only its own trail")
+    opts.water = false
+    blue = trailOf(true)
+    T.eq(blue, 0, where .. "WATER TRAIL off: RUN FX as before")
+    opts.water, opts.fx = nil, "off"
+    blue = trailOf(true)
+    T.eq(blue, 0, where .. "RUN FX off: nothing at all")
+    opts.fx, opts.surf = "fire", false
+    blue, fire = trailOf(true)
+    T.eq(blue + fire, 0, where .. "without BOOST SURF surfing leaves nothing")
+    loaded.release()
+  end
+  OwSprites.draw, OwSprites.playerGraphicsId = owDraw, owPlayer
+  OwSprites.runningShoesWrap, OwSprites.runningShoesInner = nil, nil
+end
+
 -- ------- a sprite draw that throws gives love.graphics.draw back
 --
 -- The Gen 1 trail listens to love.graphics.draw while one sprite is drawn. The

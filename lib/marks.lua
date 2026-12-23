@@ -1,4 +1,4 @@
--- Dust, flames and bolts as Game Boy pixel art: shapes, shades and sizes.
+-- Dust, flames, bolts and splashes as Game Boy pixel art: shapes, shades and sizes.
 
 -- Five discrete shades per kind, read by age: no interpolated gradients.
 local RAMP = {
@@ -13,6 +13,10 @@ local RAMP = {
   bolt = {
     { 1.00, 1.00, 0.94 }, { 1.00, 0.94, 0.48 }, { 1.00, 0.72, 0.15 },
     { 0.70, 0.40, 0.09 }, { 0.31, 0.20, 0.16 },
+  },
+  water = {
+    { 1.00, 1.00, 1.00 }, { 0.90, 0.98, 1.00 }, { 0.66, 0.88, 1.00 },
+    { 0.42, 0.70, 0.96 }, { 0.26, 0.50, 0.84 },
   },
 }
 
@@ -33,10 +37,16 @@ local ART = {
     { "..1......", "..12.....", "...132...", "....132..", "1..1332..", "12..132..", ".12332...", "..1332...", "...1332..", "....132..", ".....1..." },
     { ".....1...", "....21...", "...231...", "..2331...", "...231..1", "....23221", "...2331..", "..2331...", "...231...", "....21...", "....1...." },
   },
+  -- a crown of drops thrown up, then the ring it falls back into
+  water = {
+    { "...2....", ".2...2..", "...2...2", "2.12.1..", ".1221.21", ".122221.", "..1221..", "........" },
+    { "..2...2.", "2...2...", ".2....2.", "...2...2", "1..22..1", "12....21", ".122221.", "........" },
+    { ".2....2.", "........", "2..22..2", "........", ".12..21.", "1......1", "12....21", ".112211." },
+  },
 }
 
 local ART_SIZES = 8
-local FULL_SIZE = { dust = 6, fire = 7, bolt = 3 }
+local FULL_SIZE = { dust = 6, fire = 7, bolt = 3, water = 8 }
 
 -- One row of a mask, sampled to `width`, as runs of equal ink.
 local function appendRuns(runs, row, y, width)

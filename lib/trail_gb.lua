@@ -48,11 +48,13 @@ return function(trail, marks)
     end
   end
 
-  return function(camX, camY, scale)
+  local function drawTrail(camX, camY, scale)
     drawRibbon(camX, camY, scale)
     for _, mark in ipairs(trail.particles) do
       local blinkedOff = mark.kind == "bolt" and mark.life % 2 == 0
       if not blinkedOff then drawMark(mark, camX, camY, scale) end
     end
   end
+
+  return drawTrail, drawMark
 end

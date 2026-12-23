@@ -18,7 +18,7 @@ local SHOE_TINTS = {
   pink = { 1, 0.55, 0.8 }, white = { 1, 1, 1 }, black = { 0.42, 0.42, 0.48 },
 }
 
-return function(mod, state, options, trail, once)
+return function(mod, state, options, trail, drawMark, once)
   local images, quads = {}, {}
 
   local function loadImage(name)
@@ -100,8 +100,13 @@ return function(mod, state, options, trail, once)
   local function drawMarks(camX, camY)
     love.graphics.setColor(1, 1, 1, 1)
     for _, mark in ipairs(trail.particles) do
-      local image = imageFor(MARK_FILE[mark.kind])
-      if image then
+      local file = MARK_FILE[mark.kind]
+      local image = file and imageFor(file)
+      if not file then
+        -- the splash has no sheet: its pixels are in marks.lua
+        drawMark(mark, camX, camY, 1)
+        love.graphics.setColor(1, 1, 1, 1)
+      elseif image then
         love.graphics.draw(image, sheetQuad(image, markFrame(mark), CELL),
           math.floor(mark.x - CELL / 2 - camX), math.floor(mark.y - CELL / 2 - camY))
       end
