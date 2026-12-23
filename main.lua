@@ -61,6 +61,7 @@ return function(mod)
 
   local lastCell                 -- where a cut deferred by TRAIL STATUS still has to land
   local worldPassAttached = false
+  local dropNext = false         -- SAFE GRASS on HALF: every other battle goes
 
   -- ------- events
 
@@ -178,7 +179,13 @@ return function(mod)
   mod.hooks:wrap("encounter.roll", function(next, encounters, context)
     local rolled = next(encounters, context)
     if not (state.running and isGrassRoll(context)) then return rolled end
-    if options.enabled("safe") then return nil end
+    local safe = options.choice("safe")
+    if safe == true then return nil end
+    -- Counted rather than rolled: half is exact, and no game dice are spent.
+    if rolled and safe == "half" then
+      dropNext = not dropNext
+      if dropNext then return nil end
+    end
     if rolled and options.enabled("trail_status") then
       local kind = options.trailKind()
       if kind ~= "off" then state.pendingTrail = kind end

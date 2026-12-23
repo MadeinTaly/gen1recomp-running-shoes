@@ -310,6 +310,38 @@ runOnto(3, 7)
 roll()
 T.eq(rolls, before + 1, "a suppressed step still draws the vanilla roll")
 
+-- HALF: one battle in two, running only, and no dice of its own
+setOpt("safe", "half")
+do
+  local met, thrown = 0, rolls
+  for i = 1, 20 do
+    runOnto(3, i)
+    if roll() then met = met + 1 end
+  end
+  T.eq(met, 10, "SAFE GRASS on HALF: a run meets half the Pokemon")
+  T.eq(rolls, thrown + 20, "with every vanilla roll still drawn")
+  runOnto(3, 1)
+  local empty = Runtime.call("encounter.roll", function() return nil end, {}, grass())
+  T.eq(empty, nil, "a step that rolled nothing stays empty")
+  met = 0
+  for i = 1, 10 do walkOnto(3, i); if roll() then met = met + 1 end end
+  T.eq(met, 10, "and walking still meets them all")
+end
+
+-- the row was a toggle: what it stored still names a choice
+do
+  local row
+  for _, r in ipairs(loader.optionSchemas.running_shoes) do if r.key == "safe" then row = r end end
+  local manager = setmetatable({ game = { mods = loader } }, { __index = require("src.mods.ManagerState") })
+  local function shown(stored)
+    setOpt("safe", stored)
+    return manager:buildOptionRows({ id = "running_shoes" }, { row })[1].value()
+  end
+  T.eq(shown(true), "ON", "a save with the old ON shows ON")
+  T.eq(shown(false), "OFF", "the old OFF shows OFF")
+  T.eq(shown(nil), "OFF", "and the default is OFF")
+end
+
 setOpt("safe", false)
 
 -- ------- BURN GRASS: the cut, against a REAL Map
@@ -1234,6 +1266,11 @@ do
     T.check(roll2("wild", "CAVE") ~= nil,
       "Gen 2 SAFE GRASS: a running step on a cave floor still meets Pokemon")
     T.eq(rolled, 4, "the vanilla roll is still drawn on every step")
+    setOpt2("safe", "half")
+    runOn2(freshMap2(), 1, 1)
+    local met = 0
+    for _ = 1, 10 do if roll2("wild") then met = met + 1 end end
+    T.eq(met, 5, "Gen 2 SAFE GRASS on HALF meets half")
     setOpt2("safe", false)
   end
 
@@ -1419,6 +1456,13 @@ do
   Runtime.emit("battle.started", { battle = { enemy = {} }, kind = "trainer" })
   Runtime.emit("battle.turn_started", {})
   T.eq(#said, 0, "a trainer battle does not tell the last wild one's burn")
+  three.loader.modOptions.running_shoes = { safe = "half" }
+  local met = 0
+  for _ = 1, 10 do
+    if Runtime.call("encounter.roll", function() return { species = "PIKACHU", level = 3 } end, {},
+      { terrain = "land", opts = { x = 1, y = 1 } }) then met = met + 1 end
+  end
+  T.eq(met, 5, "Gen 3 SAFE GRASS on HALF meets half")
   Battle3._adapter, Collision3.isGrass = adapter, isGrass
   three.release()
 

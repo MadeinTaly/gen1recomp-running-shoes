@@ -26,7 +26,9 @@ local ROWS = {
     } },
   -- These change the game rather than the picture, so they ship off.
   { key = "burn", label = "BURN GRASS", type = "toggle", default = false },
-  { key = "safe", label = "SAFE GRASS", type = "toggle", default = false },
+  -- Was a toggle: OFF and ON keep its booleans, so a stored choice still reads.
+  { key = "safe", label = "SAFE GRASS", type = "choice", default = false,
+    choices = { { "OFF", false }, { "HALF", "half" }, { "ON", true } } },
   { key = "trail_status", label = "TRAIL STATUS", type = "toggle", default = false },
 }
 

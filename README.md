@@ -133,7 +133,7 @@ Hold **B** while walking. That is the whole interface.
 | `BOOST SURF` | off | whether surfing does |
 | `RUN FX` | off / **dust** / flames / bolts / rainbow | what a run leaves behind you |
 | `BURN GRASS` | **off** | running across tall grass cuts it |
-| `SAFE GRASS` | **off** | running through tall grass meets nothing |
+| `SAFE GRASS` | **off** / half / on | running through tall grass meets half the wild Pokémon, or none |
 
 Every row above turns off. `RUN FX` on `OFF` restores the vanilla picture,
 and the other two ship off already.
@@ -222,7 +222,8 @@ return and the grass grows back; old saved cut records are cleared.
 
 **`SAFE GRASS`** is the smaller version of the same idea with nothing
 permanent about it: while you are running, tall grass never starts a wild
-battle. Walk and it is as dangerous as it ever was.
+battle. Walk and it is as dangerous as it ever was. On `HALF` every other
+battle is dropped instead of all of them.
 
 `SAFE GRASS` throws the vanilla dice first and *discards* the answer, so a
 suppressed step draws from the RNG exactly what a vanilla step would have
@@ -276,7 +277,8 @@ unless you go and switch `BURN GRASS` or `SAFE GRASS` on, which is a
 deliberate two-button trip through the options page and says so on the row.
 
 **It is still not an encounter-rate mod.** `SAFE GRASS` does not lower a
-rate; it declines the battle outright while you are running, and leaves
+rate; it declines the battle outright while you are running (every other one
+on `HALF`), and leaves
 walking exactly as it was.
 
 **It plays well with others.** The hook calls the next handler first and
