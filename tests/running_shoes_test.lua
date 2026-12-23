@@ -1892,6 +1892,71 @@ do
   run1.release()
 end
 
+-- ------- WHAT'S NEW: once for whoever updates, and every line inside the frame
+do
+  local Font, Window = require("src.render.Font"), require("src.ui.game3.window")
+  local draw, printPx, stdFrame = Font.draw, Window.printPx, Window.stdFrame
+  -- Gen 3's glyph widths come out of the ROM: 38 letters is the widest line kept
+  local LIMITS = { { 18, 11 }, { 18, 11 }, { 38, 7 } }
+  for generation = 1, 3 do
+    local where = "gen " .. generation .. ": WHAT'S NEW "
+    local printed
+    Font.draw = function(text) printed[#printed + 1] = text end
+    Window.printPx, Window.stdFrame = Font.draw, function() end
+    local function load()
+      local D = T.fixtures.fresh()
+      setmetatable(D, { __index = function(_, k)
+        local v = Data[k]; if type(v) == "function" then return v end; return nil
+      end })
+      return T.sdk.loadMod(DIR, { data = D, generation = generation })
+    end
+    local loaded = load()
+    local offered = {}
+    for _, row in ipairs(loaded.loader.optionSchemas.running_shoes) do offered[row.label] = true end
+    local saved = { newsSeen = "1.11.0" }
+    loaded.loader.modSave.running_shoes = saved
+    local input = { isDown = function(_, b) return b == "b" end, pressQueue = {}, state = {}, pressed = {} }
+    local game = { save = {}, input = input, phase = "field" }
+    local player = { px = 0, py = 0, facing = "down", moving = true }
+    local function frame(button)
+      input.pressQueue[1] = button
+      Runtime.call("input.step", function() end, game, 1 / 60)
+      printed = {}
+      Runtime.call("render.hud", function() end, game, { width = 240, height = 160 })
+      return printed
+    end
+    T.eq(#frame(), 0, where .. "waits for a run")
+    Runtime.call("movement.speed", identity, WALK, { input = input, player = player })
+    frame()
+    for _ = 1, 40 do frame() end
+    local titles = {}
+    for page = 1, 5 do
+      local text = frame(page > 1 and "a" or nil)
+      -- Gen 3 prints its header first; both end on the buttons
+      local first = generation == 3 and 2 or 1
+      local title = text[first] or "nothing"
+      titles[page] = title
+      T.check(offered[title:match("^[^:]+")], where .. title .. " names a row this game has")
+      T.check(#text - first - 1 <= LIMITS[generation][2], where .. title .. " fits in height")
+      for i = first, #text do
+        T.check(#text[i] <= LIMITS[generation][1], where .. "fits in width: " .. text[i])
+      end
+    end
+    T.eq(table.concat(titles, ", "), "AUTO RUN, RAMP UP, SAFE GRASS: HALF, WATER TRAIL, WALK INDOORS",
+      where .. "opens after an update from 1.11, a page per feature")
+    T.eq(#frame("a"), 0, where .. "closes on the last page")
+    loaded.release()
+
+    loaded = load()
+    loaded.loader.modSave.running_shoes = saved
+    Runtime.call("movement.speed", identity, WALK, { input = input, player = player })
+    frame()
+    T.eq(#frame(), 0, where .. "does not open again on that save")
+    loaded.release()
+  end
+  Font.draw, Window.printPx, Window.stdFrame = draw, printPx, stdFrame
+end
+
 -- ------- the files under lib/
 --
 -- main.lua reads them through mod:read, because a mod's own files do not resolve

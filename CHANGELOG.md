@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.12.0-beta.1 -- run without holding B
+
+A prerelease: everything below passes the suite but has not been played in the
+game yet. The Update button does not offer it; install it from Launcher → MODS
+→ Running Shoes → Versions.
+
+All the rows are in START → MODS → Running Shoes → OPTIONS.
+
+- **AUTO RUN**, off by default: you always run, and holding B walks. On Gen 3
+  your legs run too, once the game has given you the shoes.
+- **RAMP UP**, off by default: a run gathers speed over its first three steps
+  and is at RUN SPEED on the fourth. Stopping starts it over.
+- **SAFE GRASS** has a third choice, **HALF**: a run through tall grass meets
+  every other wild Pokemon. It is still OFF by default, and a choice you made
+  before is kept.
+- **WATER TRAIL**, on by default: with BOOST SURF on, which is off by default,
+  a run on the water throws up splashes instead of the RUN FX trail. It needs a
+  RUN FX other than OFF.
+- **WALK INDOORS**, off by default: you walk inside buildings and leave no
+  trail, whatever B or AUTO RUN says. Caves and forests still run. On Gold,
+  towers and hideouts count as buildings.
+- WHAT'S NEW opens once more, on your first run, with a page for each of these.
+
+Fixed:
+
+- A run no longer carries over into the next battle, a cutscene, the step out
+  of a door or a warp on the same map. TRAIL STATUS could hit a Pokemon met
+  without running, BURN GRASS could cut during a cutscene, and the rainbow was
+  drawn across the warp.
+- Gen 1: holding B during a cutscene no longer makes you outpace whoever is
+  walking you.
+
 ## 1.11.2 -- the voxel camera, found again
 
 - The Dramatic Shape voxel mod renamed itself `Gen2Recomped-DramaticShapes`, so

@@ -1,6 +1,6 @@
 -- Sharing metadata: read by tooling and the manager detail pane.
 return {
-  summary = "Hold B to walk faster, on every generation -- with a dust, flame, lightning or rainbow tail that can hit the wild Pokemon you meet, and shoes on your feet on Emerald.",
+  summary = "Hold B to walk faster, or always run with AUTO RUN, on every generation -- with a dust, flame, lightning or rainbow tail that can hit the wild Pokemon you meet, and shoes on your feet on Emerald.",
   author = "MadeinTaly",
   tags = { "quality-of-life", "movement", "beginner", "data-only" },
   compat = { modApi = 2, games = { "gen1", "gen2", "gen3" } },

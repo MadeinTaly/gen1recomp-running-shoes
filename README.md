@@ -8,7 +8,16 @@ skyscraper. This evens things up slightly.
 
 ![The four trails: rainbow, dust, flames and bolts](docs/preview.png)
 
-## New in 1.11.0 -- Gen 3, and trails that bite
+## New in 1.12.0 -- run without holding B
+
+A prerelease for now: not played in the game yet. The launcher's Update button
+does not offer it; pick it under **MODS → Running Shoes → Versions**.
+
+**AUTO RUN**, **RAMP UP** and **WALK INDOORS** are new and off by default.
+**SAFE GRASS** can be set to **HALF**, and **WATER TRAIL** gives a boosted surf
+its own splashes. Every one is described under [Use](#use).
+
+## 1.11.0 -- Gen 3, and trails that bite
 
 **Now on Gen 3**: Ruby, Sapphire, Emerald, FireRed and LeafGreen. RUN SPEED
 counts from walking, so x2 is the game's own run and x3 and x4 go past it. B runs

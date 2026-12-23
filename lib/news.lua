@@ -1,60 +1,74 @@
 -- WHAT'S NEW: opens on the first run, once per NEWS_VERSION per save.
 
 -- Bump when a page changes, not on every release.
-local NEWS_VERSION = "1.11.0"
+local NEWS_VERSION = "1.12.0"
 
 -- It opens under a player who is holding B, the key that closes it.
 local DEAF_TICKS = 30
 
 local NEWS_WIDE = {
-  { title = "NOW ON GEN 3", lines = {
-    "Running Shoes runs on this game now.",
-    "Hold B: RUN SPEED counts from walking,",
-    "so x2 is the cart's own run and x3 and",
-    "x4 go past it. Before you have shoes,",
-    "B runs anyway.",
+  { title = "AUTO RUN", lines = {
+    "You always run, and holding B walks.",
     "",
-    "Every option is in the mod's options.",
+    "Off by default. To turn it on:",
+    "START, MODS, Running Shoes, OPTIONS.",
+    "Everything on the next pages is",
+    "there too.",
   } },
-  { title = "TRAIL STATUS", lines = {
-    "New in the mod's options, and off until",
-    "you turn it on. Meet a wild Pokemon at a",
-    "run and it starts hit by your trail:",
+  { title = "RAMP UP", lines = {
+    "A run gathers speed over its first",
+    "steps. Stop, and it starts over.",
     "",
-    "FLAMES burn   BOLTS paralyze",
-    "RAINBOW confuses",
-    "DUST whips up a sandstorm",
+    "Off by default. Turn it on in the",
+    "mod's OPTIONS.",
   } },
-  { title = "A TAIL, NOT A CLOUD", lines = {
-    "Every trail now comes out of you and",
-    "runs under your sprite, like a meteor's.",
-    "The rainbow is drawn back in when you",
-    "stop running.",
+  { title = "SAFE GRASS: HALF", lines = {
+    "SAFE GRASS has a new choice. On HALF,",
+    "running through tall grass meets",
+    "every other wild Pokemon.",
     "",
-    "BURN GRASS with TRAIL STATUS cuts the",
-    "cell as you leave it, so you can still",
-    "meet something on it.",
+    "SAFE GRASS is off until you set it",
+    "in the mod's OPTIONS.",
   } },
-  { title = "SHOES", lines = {
-    "On Emerald, playing as the boy:",
-    "SHOE MODEL and SHOE COLOUR put seven",
-    "pairs in nine colours on your own feet.",
-    "They are off until you pick a pair.",
+  { title = "WATER TRAIL", lines = {
+    "With BOOST SURF on, a run on the",
+    "water throws up splashes.",
+    "",
+    "On by default, but BOOST SURF is off:",
+    "turn that on in the mod's OPTIONS.",
+  } },
+  { title = "WALK INDOORS", lines = {
+    "You walk inside buildings, whatever",
+    "B or AUTO RUN says. Caves and forests",
+    "still run. Ruby and Sapphire already",
+    "forbid running in buildings.",
+    "",
+    "Off by default. Turn it on in the",
+    "mod's OPTIONS.",
   } },
 }
 
 local NEWS_SMALL = {
-  { title = "NEW GAMES", lines = {
-    "Running Shoes now", "also runs on", "Gen 3: Ruby,", "Sapphire, Emerald,", "FireRed and", "LeafGreen.",
+  { title = "AUTO RUN", lines = {
+    "You always run.", "Hold B to walk.", "",
+    "Off by default.", "To turn it on:", "START, MODS,", "Running Shoes,", "OPTIONS.",
+    "The other options", "are there too.",
   } },
-  { title = "TRAIL STATUS", lines = {
-    "New option, off", "until you turn it", "on. Meet a wild",
-    "Pokemon at a run", "and it starts hit", "by your trail:", "",
-    "FLAMES burn", "BOLTS paralyze", "RAINBOW confuses", "DUST: accuracy",
+  { title = "RAMP UP", lines = {
+    "A run gathers", "speed over its", "first steps. Stop", "and it starts", "over.", "",
+    "Off by default.", "Turn it on in the", "mod's OPTIONS.",
   } },
-  { title = "A TAIL", lines = {
-    "Trails now come", "out of you and", "run under your", "sprite, like a",
-    "meteor's. The", "rainbow is drawn", "back in when you", "stop.",
+  { title = "SAFE GRASS: HALF", lines = {
+    "A new choice: a", "run in tall grass", "meets every other", "wild Pokemon.", "",
+    "SAFE GRASS is off", "until you set it", "in the mod's", "OPTIONS.",
+  } },
+  { title = "WATER TRAIL", lines = {
+    "With BOOST SURF", "on, a run on the", "water throws up", "splashes.", "",
+    "On by default, but", "BOOST SURF is off:", "turn that on in", "the mod's OPTIONS.",
+  } },
+  { title = "WALK INDOORS", lines = {
+    "You walk inside", "buildings, even", "under AUTO RUN.", "Caves and forests", "still run.", "",
+    "Off by default.", "Turn it on in the", "mod's OPTIONS.",
   } },
 }
 
