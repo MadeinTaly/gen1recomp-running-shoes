@@ -52,6 +52,7 @@ return function(mod, state, movement, wrap)
     state.running = factor > 1
     state.freeFrames = nil
     if not state.running or sprintsAlready(FreeMove, walk) then return end
+    factor = 1 / (1 / factor + (1 - 1 / factor) * movement.rampLeft())
     FreeMove.WALK = boosted(FreeMove.WALK, factor)
     FreeMove.BIKE = boosted(FreeMove.BIKE, factor)
     state.freeFrames = math.floor(CELL / (onBike and FreeMove.BIKE or FreeMove.WALK) + 0.5)

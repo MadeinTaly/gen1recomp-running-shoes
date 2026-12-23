@@ -3,12 +3,15 @@
 local WALK_FRAMES = 16   -- the engine's walking step; only a fallback here
 -- Steps are whole frames: below four the walk cycle is a strobe.
 local MIN_FRAMES = 4
+local RAMP_STEPS = 3     -- eased steps before a run is at full speed
+local STOP_TICKS = 3     -- standing on the tick between two steps is not a stop
 
 return function(state, options)
   local movement = { MIN_FRAMES = MIN_FRAMES }
 
   -- The step that was sped up, and what the engine would have used instead.
   local tracked, vanillaFrames
+  local stepsRun, stillTicks = 0, 0
 
   -- The one place that reads B: AUTO RUN swaps what holding it means.
   function movement.wantsRun(input)
@@ -38,6 +41,24 @@ return function(state, options)
 
   function movement.restoreWhenIdle()
     if tracked and not tracked.moving then movement.restore() end
+  end
+
+  -- RAMP UP: how much of the gap between walking and full speed is still to close,
+  -- 0 once the run is under way.
+  function movement.rampLeft()
+    if not options.enabled("ramp") then return 0 end
+    return math.max(0, RAMP_STEPS - stepsRun) / (RAMP_STEPS + 1)
+  end
+
+  function movement.stepped()
+    if state.running then stepsRun = stepsRun + 1 end
+  end
+
+  function movement.noticeStop()
+    local player = state.anchor
+    local running = state.running and player and (player.moving or state.freeMoving)
+    stillTicks = running and 0 or stillTicks + 1
+    if stillTicks >= STOP_TICKS then stepsRun = 0 end
   end
 
   -- Gen 3 routes jumps through this hook too, and a ledge hop in half its frames
@@ -72,9 +93,10 @@ return function(state, options)
     end
     state.running = true
 
-    local sped = math.max(MIN_FRAMES, math.floor(walking / factor + 0.5))
     -- Never slower than what another mod already made it.
-    if sped > base then
+    local sped = math.min(base, math.max(MIN_FRAMES, math.floor(walking / factor + 0.5)))
+    sped = math.floor(sped + (walking - sped) * movement.rampLeft() + 0.5)
+    if sped == base then
       state.stepFrames = base
       return base
     end

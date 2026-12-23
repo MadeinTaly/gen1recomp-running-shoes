@@ -93,6 +93,7 @@ return function(mod)
   -- is cut when it is left instead.
   mod.events:on("world.stepped", function(event)
     if type(event) ~= "table" or not state.live then return end
+    movement.stepped()
     state.pendingTrail = nil
     if state.running and options.enabled("burn") then
       local cell = event
@@ -135,6 +136,7 @@ return function(mod)
       attachWorldPass()
     end
     movement.restoreWhenIdle()
+    movement.noticeStop()
     attachFreeCamera()
 
     trail.advance()

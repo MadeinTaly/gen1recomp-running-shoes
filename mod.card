@@ -10,6 +10,7 @@ return {
       "TRAIL STATUS (off): a wild Pokemon met at a run starts burned, paralyzed or confused, or in a sandstorm on Gen 3 and with lower accuracy on Gen 1 and 2",
       "SHOE MODEL and SHOE COLOUR (off; Emerald, as the boy): seven models in nine colours on your own feet",
       "holding B shortens a step, at a multiplier you choose: x1.5, x2, x3 or x4",
+      "RAMP UP (off): a run gathers speed over its first steps and starts over when you stop",
       "BOOST BIKE and BOOST SURF, both off by default",
       "RUN FX: off, dust, flames, bolts or rainbow. The three particle effects use original animated pixel masks, refined palettes and clean transparent gaps; they reach about three and a half cells back and fade toward the tail",
       "RAINBOW traces the run, under the sprites, and is drawn back in when you stop; six stripes, retaining up to 600 path points and retracting from the oldest end when running stops",

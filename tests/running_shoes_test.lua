@@ -1444,6 +1444,51 @@ do
   pad.release()
 end
 
+-- ------- RAMP UP: the first steps close in on the chosen speed, a stop starts over
+do
+  local input = { isDown = function(_, b) return b == "b" end }
+  for generation = 1, 3 do
+    local D = T.fixtures.fresh()
+    setmetatable(D, { __index = function(_, k)
+      local v = Data[k]; if type(v) == "function" then return v end; return nil
+    end })
+    local loaded = T.sdk.loadMod(DIR, { data = D, generation = generation })
+    local opts = { speed = "4", fx = "off" }
+    loaded.loader.modOptions.running_shoes = opts
+    local game = { save = {}, input = input }
+    local player = { px = 0, py = 0, cellX = 0, cellY = 0, facing = "right" }
+    -- Gen 3 hands over its own run, already halved
+    local frames = generation == 3 and 8 or WALK
+    local function tickWhile(moving, n)
+      player.moving = moving
+      for _ = 1, n do Runtime.call("input.step", function() end, game, 1 / 60) end
+    end
+    local function runSteps(n)
+      local got = {}
+      for i = 1, n do
+        got[i] = Runtime.call("movement.speed", identity, frames,
+          { input = input, player = player, running = generation == 3 })
+        tickWhile(true, got[i])
+        Runtime.emit("world.stepped", { x = i, y = 0 })
+        tickWhile(false, 1)     -- the engine's own tick between two steps
+      end
+      return table.concat(got, " ")
+    end
+    tickWhile(false, 1)
+    local where = "gen " .. generation .. ": "
+    T.eq(runSteps(3), "4 4 4", where .. "RAMP UP is off by default")
+    tickWhile(false, 10)
+    opts.ramp = true
+    T.eq(runSteps(6), "13 10 7 4 4 4", where .. "RAMP UP gathers speed to x4")
+    tickWhile(false, 10)
+    T.eq(runSteps(2), "13 10", where .. "and starts over after a stop")
+    tickWhile(false, 10)
+    opts.speed = "2"
+    T.eq(runSteps(5), "14 12 10 8 8", where .. "and stops at the speed chosen")
+    loaded.release()
+  end
+end
+
 -- ------- a sprite draw that throws gives love.graphics.draw back
 --
 -- The Gen 1 trail listens to love.graphics.draw while one sprite is drawn. The
