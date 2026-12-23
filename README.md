@@ -136,6 +136,9 @@ Hold **B** while walking. That is the whole interface.
 | `WATER TRAIL` | **on** | with `BOOST SURF` on, a boosted surf throws splashes instead of the `RUN FX` trail |
 | `BURN GRASS` | **off** | running across tall grass cuts it |
 | `SAFE GRASS` | **off** / half / on | running through tall grass meets half the wild Pokémon, or none |
+| `TRAIL STATUS` | **off** | a wild Pokémon met at a run starts the battle hit by your trail |
+| `SHOE MODEL` | **off** / sneakers / boots / winged / skates / sandals / clown / rocket | the shoes on your feet; Emerald only, as the boy |
+| `SHOE COLOUR` | **red** / orange / yellow / green / blue / purple / pink / white / black | their colour; Emerald only |
 
 Every row above turns off. `RUN FX` on `OFF` restores the vanilla picture,
 and the other two ship off already.
@@ -328,6 +331,9 @@ as you stand still, and again when a script starts. A step already under
 way keeps the speed it began with, the bicycle goes back to 8 rather than
 16, and a duration set by another mod is never overwritten.
 
+Newer engine builds do ask for a scripted step on Gen 1. The mod answers those
+with the engine's own number, so an escort stays in step under `AUTO RUN` too.
+
 ### The files
 
 `main.lua` loads `lib/` and wires it to the engine's hooks and events; each file
@@ -337,6 +343,7 @@ in there owns one topic.
 | --- | --- |
 | `options.lua` | the option rows |
 | `movement.lua` | how long a running step takes |
+| `indoors.lua` | what counts as a building, for `WALK INDOORS` |
 | `free_camera.lua` | the same under the Dramatic Shape cameras |
 | `grass.lua` | `BURN GRASS`, one way per generation |
 | `trail.lua` | the trail as data: particles and the rainbow's path |
